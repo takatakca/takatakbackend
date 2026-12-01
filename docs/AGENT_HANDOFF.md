@@ -2,7 +2,7 @@
 
 ## Current handoff — 2026-12-01: signing keys from environment, cookie-parser
 
-- **Last completed:** TK-BE-023 on `claude/eloquent-hopper-c68ra1` (PR to main). Preceding pushed SHA: main `e8faac31187acc2bfaaef97868002a0faa96b51d` (CI `test` success). Get the current head with `git fetch origin && git log -1 origin/claude/eloquent-hopper-c68ra1`.
+- **Last completed:** TK-BE-023 on `claude/eloquent-hopper-c68ra1` (PR [#4](https://github.com/takatakca/takatakbackend/pull/4)). Preceding pushed SHA: main `e8faac31187acc2bfaaef97868002a0faa96b51d` (CI `test` success). Get the current head with `git fetch origin && git log -1 origin/claude/eloquent-hopper-c68ra1`.
 - **Changed paths:** `utils/signingKeys.js` (new), `controller/authSession.js`, `controller/refreshController.js`, `middleware/authMiddleware.js`, `controller/Auth.js` (JWKS), `index.js`, `utils/requestCredentials.js`, `scripts/check-release-readiness.js`, `package.json`/`package-lock.json` (`cookie-parser`), `.github/workflows/backend-ci.yml`, `test/signingKeys.test.js` (new), README and docs.
 - **Commands:** `npm ci && npm test` (99/99 on Node 22), `node scripts/check-tracked-secrets.js`, CI syntax list. Release check verified with a freshly generated base64 key pair.
 - **Not done (owner):** confirm host (TK-BE-002), set the new key pair as `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` and a new `JWT_KEY_ID`, redeploy, then remove `keys/private.pem` from the tree. No deployment, host variable, key rotation or DB change was made.
