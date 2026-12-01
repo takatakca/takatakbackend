@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-01 | Claude Code | claude/eloquent-hopper-c68ra1 → PR pending | active | Load JWT signing keys from environment variables (no repo key file needed), wire cookie-parser, re-verify refresh/+1 phone/exact Upmind email fixes already on main | next: tests + CI, then owner sets JWT_PRIVATE_KEY/JWT_PUBLIC_KEY on host and rotates key (#2)
+
 - 2026-11-07 | Codex — ChatGPT Work | codex/legacy-auth-gate-20261107 → PR #1 reconciliation | source complete; integration PR/CI pending | Reconcile PR #1 ancestry behind exact default-OFF startup gate; 95/95 Node22 tests passed, including 8 HTTP regression cases; no runtime/keys/DB/provider mutation | next: verify exact candidate/main CI and publish signed release receipt; keep activation blocked until host/consumer migration and issue #2 are verified
 
 Newest first, one line per piece of work. Rule: `AGENTS.md` › Work log rule.

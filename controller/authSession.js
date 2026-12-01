@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require("uuid");
 const Session = require("../models/Session");
 const { randomToken, hashToken } = require("../utils/tokenHelpers");
 const jwt = require("jsonwebtoken");
-const fs = require("node:fs");
+const { loadPrivateKey } = require("../utils/signingKeys");
 
 const configuredDays = Number.parseInt(process.env.REFRESH_TTL_DAYS || "30", 10);
 const REFRESH_TTL_DAYS = Number.isInteger(configuredDays) && configuredDays > 0 ? configuredDays : 30;
@@ -11,12 +11,9 @@ const REFRESH_MAX_AGE = REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000;
 const ACCESS_TTL = process.env.ACCESS_TTL || "1h";
 
 async function createSessionAndSetCookies(user, req, res) {
-  if (!process.env.PRIVATE_KEY_PATH) {
-    throw new Error("PRIVATE_KEY_PATH is not configured");
-  }
   // Validate signing before storing a session, so bad deployment configuration
   // cannot leave zombie sessions behind.
-  const privateKey = fs.readFileSync(process.env.PRIVATE_KEY_PATH, "utf8");
+  const privateKey = loadPrivateKey();
   const sid = uuidv4();
   const refreshToken = randomToken(48);
   const now = new Date();

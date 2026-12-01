@@ -4,6 +4,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 const connectdb = require("./config/connectDb");
 const router = require("./routes/handler");
@@ -13,6 +14,8 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+// Refresh and logout read the httpOnly sid/refresh_token cookies from req.cookies.
+app.use(cookieParser());
 
 // CORS is a browser safeguard, not an authentication mechanism.
 // Deployments using other TAKATAK frontends must list those exact origins.

@@ -50,4 +50,6 @@ jobs:
           node --check utils/legacyOtpAccount.js
           node --check utils/crypto.js
           node --check utils/releaseRevision.js
+          node --check utils/signingKeys.js
+          node --check utils/requestCredentials.js
           node --check scripts/check-tracked-secrets.js

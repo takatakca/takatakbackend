@@ -1,6 +1,7 @@
 "use strict";
 
-// A small cookie reader avoids adding a parser dependency to the legacy API.
+// index.js mounts cookie-parser, so req.cookies is normally populated. The
+// header fallback keeps handlers working when mounted without it (tests).
 // Cookie values from HTTP headers are decoded individually and never trusted.
 function getCookie(req, name) {
   const parsed = req.cookies?.[name];

@@ -2,14 +2,24 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { decodePem } = require("../utils/signingKeys");
 
 // Production-only offline preflight: validates configuration without printing
 // secret values or contacting customers, MongoDB, Twilio or Upmind.
 function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirname, "..")) {
   const errors = [];
-  const needed = ["MONGO_URI", "PRIVATE_KEY_PATH", "PUBLIC_KEY_PATH", "JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
+  const present = name => Boolean(env[name] && String(env[name]).trim());
+  const needed = ["MONGO_URI", "JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
   for (const name of needed) {
-    if (!env[name] || !String(env[name]).trim()) errors.push(name + " is missing");
+    if (!present(name)) errors.push(name + " is missing");
+  }
+  // Keys may be supplied inline (preferred: host secret store) or as mounted files.
+  // Production must not silently fall back to the bundled public key.
+  if (!present("JWT_PRIVATE_KEY") && !present("PRIVATE_KEY_PATH")) {
+    errors.push("JWT_PRIVATE_KEY (or PRIVATE_KEY_PATH) is missing");
+  }
+  if (!present("JWT_PUBLIC_KEY") && !present("PUBLIC_KEY_PATH")) {
+    errors.push("JWT_PUBLIC_KEY (or PUBLIC_KEY_PATH) is missing");
   }
   if (env.NODE_ENV !== "production") errors.push("NODE_ENV must be production");
   if (env.JWT_KEY_ID === "takatak-key") {
@@ -42,18 +52,23 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
     }
   }
 
-  const privatePath = env.PRIVATE_KEY_PATH ? path.resolve(root, env.PRIVATE_KEY_PATH) : null;
-  const publicPath = env.PUBLIC_KEY_PATH ? path.resolve(root, env.PUBLIC_KEY_PATH) : null;
+  const privatePath = !present("JWT_PRIVATE_KEY") && present("PRIVATE_KEY_PATH")
+    ? path.resolve(root, env.PRIVATE_KEY_PATH) : null;
+  const publicPath = !present("JWT_PUBLIC_KEY") && present("PUBLIC_KEY_PATH")
+    ? path.resolve(root, env.PUBLIC_KEY_PATH) : null;
   const bundledPrivate = path.resolve(root, "keys/private.pem");
   const bundledPublic = path.resolve(root, "keys/public.pem");
   if (privatePath && privatePath === bundledPrivate) {
     errors.push("PRIVATE_KEY_PATH references the publicly committed legacy private key");
   }
 
-  if (privatePath && publicPath) {
+  const readKey = (inline, file) => present(inline) ? decodePem(env[inline], inline) : fs.readFileSync(file);
+  const hasPrivate = present("JWT_PRIVATE_KEY") || privatePath;
+  const hasPublic = present("JWT_PUBLIC_KEY") || publicPath;
+  if (hasPrivate && hasPublic) {
     try {
-      const privateKey = crypto.createPrivateKey(fs.readFileSync(privatePath));
-      const publicKey = crypto.createPublicKey(fs.readFileSync(publicPath));
+      const privateKey = crypto.createPrivateKey(readKey("JWT_PRIVATE_KEY", privatePath));
+      const publicKey = crypto.createPublicKey(readKey("JWT_PUBLIC_KEY", publicPath));
       if (privateKey.asymmetricKeyType !== "rsa" || (privateKey.asymmetricKeyDetails?.modulusLength || 0) < 2048) {
         errors.push("Private key must be RSA with at least 2048 bits");
       }
@@ -64,10 +79,12 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
       if (fs.existsSync(bundledPublic)) {
         const exposed = crypto.createPublicKey(fs.readFileSync(bundledPublic))
           .export({ format: "der", type: "spki" });
-        if (provided.equals(exposed)) errors.push("PUBLIC_KEY_PATH still matches publicly exposed legacy signing key");
+        if (provided.equals(exposed) || derived.equals(exposed)) {
+          errors.push("Configured signing key still matches the publicly exposed legacy key");
+        }
       }
     } catch {
-      errors.push("Signing keys cannot be read and parsed at configured paths");
+      errors.push("Signing keys cannot be read and parsed from the configured variables or paths");
     }
   }
   return { ok: errors.length === 0, errors };

@@ -24,7 +24,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 
 Use Node.js 20 or newer. Run `npm ci`, configure environment variables outside Git, then `npm run dev`. Run `npm test` for unit tests; CI runs these checks on pushes and pull requests.
 
-For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, external `PRIVATE_KEY_PATH` and `PUBLIC_KEY_PATH`, new `JWT_KEY_ID`, MongoDB URI and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
+For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, the new signing key pair in `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` (or external `PRIVATE_KEY_PATH`/`PUBLIC_KEY_PATH`), new `JWT_KEY_ID`, MongoDB URI and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
 
 Required runtime configuration depends on the enabled legacy integrations. In particular:
 
@@ -34,8 +34,10 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 | `PORT` | HTTP port (default 3000) |
 | `NODE_ENV` | Set to `production` for secure refresh cookies |
 | `MONGO_URI` | MongoDB connection string |
-| `PRIVATE_KEY_PATH` | Absolute/relative **external** RSA private key path for RS256 signing |
-| `PUBLIC_KEY_PATH` | Optional external verification public key path |
+| `JWT_PRIVATE_KEY` | **Preferred.** RS256 private key PEM held in the host's secret store (plain, `\n`-escaped or base64). Takes precedence over `PRIVATE_KEY_PATH` |
+| `JWT_PUBLIC_KEY` | Matching public key PEM (same formats) for verification and JWKS. Takes precedence over `PUBLIC_KEY_PATH` |
+| `PRIVATE_KEY_PATH` | Fallback: path to an **external** private key file. Never point it at `keys/private.pem` |
+| `PUBLIC_KEY_PATH` | Fallback: path to an external public key file. Without either public setting the exposed `keys/public.pem` is used, so set one in production |
 | `ISSUER` | JWT issuer (defaults to `https://takatak.ca`) |
 | `JWT_KEY_ID` | Identifier attached to RS256 tokens and published in JWKS; coordinate with real key rotation |
 | `ACCESS_TTL` | JWT TTL (defaults to 1 hour) |
