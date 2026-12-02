@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-02 | Claude Code | claude/eloquent-hopper-c68ra1 → PR #4 | done | Stored TAKATAK skills lot 1 raw under docs/taktak-skills/ (coordination_taktak, github_taktak in full; four others listed by title, text not yet received) | next: add the four missing skill texts when Taktak sends them
+
 - 2026-12-01 | Claude Code | claude/eloquent-hopper-c68ra1 → PR #4 | PR #4 (99/99 local; CI on PR) | JWT signing keys load from JWT_PRIVATE_KEY/JWT_PUBLIC_KEY env vars (file paths kept as fallback), cookie-parser mounted, release preflight accepts inline keys; refresh/+1 phone/exact Upmind email re-verified as already on main | next: merge after CI; owner confirms host, sets new key pair per DEPLOYMENT.md 2026-12-01, then remove keys/private.pem (#2)
 
 - 2026-11-07 | Codex — ChatGPT Work | codex/legacy-auth-gate-20261107 → PR #1 reconciliation | source complete; integration PR/CI pending | Reconcile PR #1 ancestry behind exact default-OFF startup gate; 95/95 Node22 tests passed, including 8 HTTP regression cases; no runtime/keys/DB/provider mutation | next: verify exact candidate/main CI and publish signed release receipt; keep activation blocked until host/consumer migration and issue #2 are verified
