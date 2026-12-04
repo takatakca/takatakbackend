@@ -12,7 +12,7 @@ const bcrypt = require("bcrypt");
 const { createSessionAndSetCookies } = require("./authSession")
 const { createClient, ensureUpmindClient } = require("../services/upmindService");
 const jwt = require('jsonwebtoken');
-const fs = require("fs");
+const { loadPublicKey } = require("../utils/signingKeys");
 const jwkToPem = require("jwk-to-pem");
 const { log } = require('console');
 // const { importSPKI, exportJWK } = require("jose");
@@ -344,13 +344,11 @@ const createUpmindSession = async (req, res) => {
 
 
 // Read the currently configured public key on each request. Signers and
-// verifiers read the same external key path; caching this at module load can
+// verifiers read the same external key source; caching this at module load can
 // serve a stale JWKS after a controlled key rotation.
 const getJwks = async (_req, res) => {
     try {
-        const publicKeyPath = process.env.PUBLIC_KEY_PATH ||
-            require("node:path").join(__dirname, "..", "keys", "public.pem");
-        const publicKey = fs.readFileSync(publicKeyPath, "utf8");
+        const publicKey = loadPublicKey();
         const { importSPKI, exportJWK } = await import("jose");
         const keyObj = await importSPKI(publicKey, "RS256");
         const jwk = await exportJWK(keyObj);

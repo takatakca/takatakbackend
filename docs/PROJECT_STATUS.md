@@ -1,5 +1,14 @@
 # Project status — TAKATAK legacy backend
 
+## Current checkpoint — 2026-12-01 (source change on PR branch; production unverified)
+
+- Signing keys load from `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (host secret store; plain, `\n`-escaped or base64 PEM) through `utils/signingKeys.js`, used by session issue, refresh, auth middleware and JWKS. `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH` remain as fallbacks, so existing hosts are unaffected. `npm run check:release` accepts either form and still rejects the exposed key.
+- `cookie-parser` is installed and mounted in `index.js`; refresh through the real app works from cookies alone, with no bearer token.
+- Re-verified on current main, already done by earlier work: SHA-256 refresh hashing with bcrypt fallback, `/auth/refresh` outside `authMiddleware`, `+1` normalization for 10-digit numbers, Upmind linking only on exact email + brand.
+- Local Node 22: 99/99 tests. `keys/private.pem` is still tracked and still compromised; rotation (#2) and host confirmation remain owner actions (see DEPLOYMENT.md 2026-12-01 steps).
+
+Signature: Claude Code.
+
 ## Current checkpoint — 2026-11-07 (source integration; production unverified)
 
 PR #1 is reconciled with current main behind the startup flag `TAKATAK_LEGACY_AUTH_RETIRED`. Only exact `true` enables retirement; absent/empty/`false`/`TRUE`/`1` preserve the current handlers. No production flag was set. Four public POST entry routes return uncached 410 when enabled; `/user/upmindClientId` returns 410 only after the existing JWT/session/user middleware. JWKS, refresh, logout and dashboard remain unchanged.

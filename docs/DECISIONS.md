@@ -1,5 +1,5 @@
 # Architecture and release decisions — TAKATAK backend
-_Last updated: 2026-11-07._
+_Last updated: 2026-12-01._
 
 | ID | Decision | Why / consequence |
 | --- | --- | --- |
@@ -55,6 +55,9 @@ _Last updated: 2026-11-07._
 | D-039 | Add a read-only aggregate collision/index audit before enforcing a unique phone index in legacy MongoDB. | Existing phone records might have duplicates or erroneous historic country codes; a premature index creation could fail or disrupt production, so require ownership review, backup and approved migration first. |
 
 | D-040 | Canonicalize historical phone values within the MongoDB read-only aggregate before counting duplicates; reject readiness on any invalid/missing phone. | Raw-string uniqueness can mask the same user's 10-digit and E.164 forms. The aggregation must not export PII; MongoDB 4.4+ compatibility and real data audit remain external gates. |
+
+| D-041 | Prefer `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` PEM values from the host secret store over key files; keep `*_KEY_PATH` and the bundled public key as fallbacks. | Hosts can rotate without files on disk or in Git; the fallbacks keep an unidentified live deployment working until the owner switches. `keys/private.pem` is removed only after the new key is live (runbook). |
+| D-042 | Mount `cookie-parser`; keep the header fallback in `requestCredentials`. | Standard `req.cookies` for refresh/logout; handlers mounted without the middleware (tests, other apps) still read cookies. |
 
 ## Open decisions requiring live evidence
 - Which backend host/service/environment should deploy `main`?

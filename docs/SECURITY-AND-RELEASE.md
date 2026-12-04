@@ -7,7 +7,7 @@ The public repository contains `keys/private.pem` in tracked history. Assume the
 **Coordinated action (requires deployment owner and connected consumers):**
 
 1. Inventory services that sign or verify RS256 tokens and all currently accepted `iss`, `kid` and JWKS URLs.
-2. Generate a **new** RSA signing key outside the repository and store it as a secret on the intended runtime; publish only its matching public key/JWKS. Set `PRIVATE_KEY_PATH`, `PUBLIC_KEY_PATH` and a new `JWT_KEY_ID` consistently; verify resulting JWT `kid` equals the JWKS `kid`.
+2. Generate a **new** RSA signing key outside the repository and store it as a secret on the intended runtime; publish only its matching public key/JWKS. Set `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` (host secrets; preferred over the `*_KEY_PATH` file variables) and a new `JWT_KEY_ID` consistently; verify resulting JWT `kid` equals the JWKS `kid`.
 3. Support a controlled verification overlap only if absolutely necessary, with clear expiry; migrate clients and stop signing with the exposed key.
 4. Rotate/cancel old sessions or force reauthentication according to a planned migration; replace any other credentials that may have leaked. Remove the private key from the current tree *after* the external secret is deployed, then handle repository history exposure with GitHub support/approved rewrite procedures.
 5. Audit authentication logs and verification consumers. Record the completed rotation in WORKLOG.md.

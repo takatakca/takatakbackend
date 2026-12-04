@@ -1,9 +1,9 @@
 "use strict";
-const fs = require("node:fs");
 const jwt = require("jsonwebtoken");
 const Session = require("../models/Session");
 const User = require("../models/User");
 const { getCredential } = require("../utils/requestCredentials");
+const { loadPrivateKey } = require("../utils/signingKeys");
 const { verifyTokenHash, randomToken, hashToken } = require("../utils/tokenHelpers");
 
 const ACCESS_TTL = process.env.ACCESS_TTL || "1h";
@@ -55,8 +55,7 @@ async function refreshTokenHandler(req, res) {
 
     // Sign before mutating the database. Invalid signing configuration must
     // not consume the user's existing valid refresh token.
-    if (!process.env.PRIVATE_KEY_PATH) throw new Error("PRIVATE_KEY_PATH is not configured");
-    const privateKey = fs.readFileSync(process.env.PRIVATE_KEY_PATH, "utf8");
+    const privateKey = loadPrivateKey();
     const accessToken = jwt.sign(
       { sub: String(session.userId), sid: session._id },
       privateKey,

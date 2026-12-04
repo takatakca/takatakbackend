@@ -1,5 +1,14 @@
 # Agent handoff — TAKATAK backend
 
+## Current handoff — 2026-12-01: signing keys from environment, cookie-parser
+
+- **Last completed:** TK-BE-023 on `claude/eloquent-hopper-c68ra1` (PR [#4](https://github.com/takatakca/takatakbackend/pull/4)). Preceding pushed SHA: main `e8faac31187acc2bfaaef97868002a0faa96b51d` (CI `test` success). Get the current head with `git fetch origin && git log -1 origin/claude/eloquent-hopper-c68ra1`.
+- **Changed paths:** `utils/signingKeys.js` (new), `controller/authSession.js`, `controller/refreshController.js`, `middleware/authMiddleware.js`, `controller/Auth.js` (JWKS), `index.js`, `utils/requestCredentials.js`, `scripts/check-release-readiness.js`, `package.json`/`package-lock.json` (`cookie-parser`), `.github/workflows/backend-ci.yml`, `test/signingKeys.test.js` (new), README and docs.
+- **Commands:** `npm ci && npm test` (99/99 on Node 22), `node scripts/check-tracked-secrets.js`, CI syntax list. Release check verified with a freshly generated base64 key pair.
+- **Not done (owner):** confirm host (TK-BE-002), set the new key pair as `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` and a new `JWT_KEY_ID`, redeploy, then remove `keys/private.pem` from the tree. No deployment, host variable, key rotation or DB change was made.
+- **Shared skills:** TAKATAK skills lot 1 (2026-12-01) stored raw in `docs/taktak-skills/`; two received in full, four by title only.
+- **Next command:** after the PR merges and the host is confirmed, follow DEPLOYMENT.md "2026-12-01 signing keys from environment variables".
+
 ## Current handoff — 2026-11-07: gated reconciliation of PR #1
 
 - **Last completed:** reviewed current main `411a86146c17ca6ad3f288a5117a40766d2e3e43` (CI 40946397883 success), original PR #1 `479b14d78ba2564b8480620c8a5e6a500c5221ac`, current handler/session boundaries, legacy frontend consumers and host records. Preserved PR #1 ancestry and made retirement explicit/default-OFF.

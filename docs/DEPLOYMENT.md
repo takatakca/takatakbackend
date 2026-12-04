@@ -10,6 +10,21 @@ Actual discovery: no exact repo-linked legacy application in inspected Coolify V
 
 Signature: Codex — ChatGPT Work.
 
+## 2026-12-01 signing keys from environment variables
+
+The backend now reads `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (PEM text in the host's secret store; plain, `\n`-escaped or base64) before the older `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH` files. Nothing changes for a host that only sets the paths. No host variable was set and no key was rotated by this change.
+
+Owner steps to finish the move and the rotation (#2), in order:
+1. Confirm the live backend service (TK-BE-002); record the current revision and variables for rollback.
+2. Generate a new RSA 2048+ pair outside Git (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out new.pem` then `openssl pkey -in new.pem -pubout -out new.pub.pem`).
+3. On the host, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` to those PEMs (base64 one-liners are easiest: `base64 -w0 new.pem`), a new `JWT_KEY_ID`, and unset `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH`. Delete the local `new*.pem` files afterwards.
+4. Run `npm run check:release` in that environment; it must pass (it rejects the exposed key).
+5. Redeploy. Existing tokens signed with the old key stop verifying, so users sign in again; sessions stay in MongoDB. Tell every JWT consumer to re-fetch `/auth/well-known/jwks.json`.
+6. Check: `/health/ready` 200, sign-in by email OTP, `/auth/refresh` with cookies, logout, JWKS shows the new `kid`.
+7. Only then open a PR removing `keys/private.pem` from the tree (history is not rewritten; the old key stays compromised and must never be trusted again).
+
+Rollback: restore the previous variables and redeploy the recorded revision.
+
 _Status: NOT verified as deployed; do not equate GitHub push/CI with production._
 
 ## Discover real destination first
@@ -18,7 +33,7 @@ Possible platforms across GROUPE TAKATAK include MochaHost and Render. This repo
 Once the correct hosting account/workspace is confirmed:
 1. Identify service, linked repository, deployed branch, custom domain and auto-deploy setting.
 2. Record non-sensitive service ID, external URL and branch in this document.
-3. Validate required secret **presence**: `MONGO_URI`, `PRIVATE_KEY_PATH`, `PUBLIC_KEY_PATH`, `ISSUER`, `JWT_KEY_ID`, `CORS_ORIGINS`, `UPMIND_KEY`, Twilio and SendGrid only where still used. Match the JWT header `kid` to active JWKS. Do not dump values.
+3. Validate required secret **presence**: `MONGO_URI`, `JWT_PRIVATE_KEY` + `JWT_PUBLIC_KEY` (or `PRIVATE_KEY_PATH` + `PUBLIC_KEY_PATH`), `ISSUER`, `JWT_KEY_ID`, `CORS_ORIGINS`, `UPMIND_KEY`, Twilio and SendGrid only where still used. Match the JWT header `kid` to active JWKS. Do not dump values.
 4. Confirm effective Node runtime >=20 and install command `npm ci`; production startup `npm start`.
 5. Confirm storage of signing key outside Git. Coordinate security issue #2 before normal release.
 6. Inspect MongoDB indexes and migrate obsolete 7-day TTL index with an approved backup.
