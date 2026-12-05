@@ -92,3 +92,18 @@ test("invalid Upmind identifiers are never linked to the account", () => {
     { id: "valid-uuid_123", email: ownerEmail, brand_id: brand },
   ], ownerEmail, brand).id, "valid-uuid_123");
 });
+
+test("near-miss Upmind emails are never treated as the same customer", () => {
+  const brand = "our-brand";
+  for (const email of [
+    "joann@example.com", "ann@example.com.evil.test", "ann+billing@example.com",
+    "ann@example.co", "an.n@example.com", "ann@sub.example.com", "", null, undefined,
+  ]) {
+    assert.equal(findExactClientMatch([{ id: 20, email, brand_id: brand }], "ann@example.com", brand), null,
+      "must not match " + JSON.stringify(email));
+  }
+  assert.equal(findExactClientMatch([
+    { id: 21, email: "joann@example.com", brand_id: brand },
+    { id: 22, email: " Ann@Example.com ", brand_id: brand },
+  ], "ann@example.com", brand).id, 22);
+});
