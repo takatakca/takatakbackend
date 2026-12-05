@@ -261,3 +261,24 @@ test("completed provider search can reconcile an uncertain previous remote POST"
   assert.equal(user.upmindClientId, "existing-remote-id");
   assert.equal(user.saves, 0);
 });
+
+test("fuzzy Upmind search hits with a similar email are neither linked nor overwritten by a new client", async t => {
+  let writes = 0;
+  const service = isolatedUpmindService(t, {
+    async get() {
+      return { data: { status: "ok", total: 2, data: [
+        { id: "client-similar", email: "co-owner@example.com", brand_id: "brand-test" },
+        { id: "client-tagged", email: "owner+old@example.com", brand_id: "brand-test" },
+      ] }};
+    },
+    async post() { writes++; throw new Error("MUST NOT CREATE"); },
+  });
+  const user = pendingUser();
+  user.encryptedPassword = "legacy-ciphertext";
+  await service.ensureUpmindClient(user);
+  assert.equal(user.upmindClientId, null);
+  assert.equal(user.upmindRetryNeeded, true);
+  assert.equal(service.__mockDb.linkedId, null);
+  assert.equal(service.__mockDb.review, true);
+  assert.equal(writes, 0);
+});
