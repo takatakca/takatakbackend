@@ -2,7 +2,7 @@
 
 ## Current handoff — 2026-12-05: regression tests for the three auth fixes
 
-- **Last completed:** on `claude/peaceful-allen-xelver`, tests only. The three fixes were already on main (SHA-256 refresh hash stored and verified with bcrypt read-compat; signing keys from `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY`, PR #4; +1 phone normalization and exact Upmind email match). Preceding pushed SHA: main `67a2f22`. Current head: `git fetch origin && git log -1 origin/claude/peaceful-allen-xelver`.
+- **Last completed:** on `claude/peaceful-allen-xelver` (PR [#5](https://github.com/takatakca/takatakbackend/pull/5)), tests only. The three fixes were already on main (SHA-256 refresh hash stored and verified with bcrypt read-compat; signing keys from `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY`, PR #4; +1 phone normalization and exact Upmind email match). Preceding pushed SHA: main `67a2f22`. Current head: `git fetch origin && git log -1 origin/claude/peaceful-allen-xelver`.
 - **Changed paths:** `test/authFixesRegression.test.js` (new), `test/upmind.test.js`, `test/upmindServiceFlow.test.js`, `WORKLOG.md`, this file. No runtime code, key, host variable, DB or deployment change.
 - **Commands:** `npm ci && npm test` (105/105 on Node 22), `node scripts/check-tracked-secrets.js`.
 - **Still open (owner):** unchanged from 2026-12-01 — set a new key pair on the confirmed host, then remove `keys/private.pem` from the tree (TK-BE-001/002/023).
