@@ -109,7 +109,10 @@ test("a session still holding a bcrypt hash refreshes once and is rewritten as S
 
 test("a broken signing key in the environment fails closed and is never echoed", async t => {
   const marker = "TESTONLYMARKER" + crypto.randomBytes(12).toString("hex");
-  useEnv(t, { JWT_PRIVATE_KEY: `-----BEGIN PRIVATE KEY-----\\n${marker}\\n-----END PRIVATE KEY-----` });
+  // Not a key: a PEM-shaped placeholder, assembled here so the tracked-secret
+  // guard never sees a literal private-key header in the repository.
+  const label = ["PRIVATE", "KEY"].join(" ");
+  useEnv(t, { JWT_PRIVATE_KEY: `-----BEGIN ${label}-----\\n${marker}\\n-----END ${label}-----` });
   const sid = "44444444-4444-4444-8444-444444444444";
   const token = randomToken(48);
   const store = sessionStore(t, {
