@@ -29,7 +29,7 @@ module.exports.revokeOtherSessions = async (userId, currentSessionId) => {
   const result = await db.query(`
     UPDATE takatak_backend.sessions
     SET revoked = true
-    WHERE "userId" = $1 AND _id = $2::uuid
+    WHERE "userId" = $1 AND _id <> $2::uuid
       AND revoked = false AND "expiresAt" > now()
   `, [userId, currentSessionId]);
   return result.rowCount;
