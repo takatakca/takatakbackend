@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-06 | Taktak | taktak/smtp-otp | active | Replace OTP HTTP mail with TLS SMTP and regression coverage | CI then LIVE resource verification; no external sends
+
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR pending | PR pending | After PR #9 merge: main 2823ceb re-verified (108/108); TASK_QUEUE rows TK-BE-009/020/021/022 and FINALIZATION.md updated to the PostgreSQL reality; TK-BE-007 and TK-BE-010 documented as owner/Auth-project decisions; live health unverifiable (proxy 403, TK-BE-002); provisional remote branch claude/finalisation-list-1206 could not be deleted (proxy refuses ref deletion) | next: owner deletes that branch; owner items in docs/FINALIZATION.md section B
 
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR #9 | done (merged 2823ceb) | Re-verified the three auth fixes (PR #5) against main 9f5db43 (108/108; PostgreSQL integration 1/1 on disposable PG16); added docs/FINALIZATION.md; TK-BE-009 source scope found already done | next: merge after CI; owner items in docs/FINALIZATION.md section B
