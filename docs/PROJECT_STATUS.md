@@ -4,6 +4,7 @@
 
 - Reviewed Clerk's official product documentation; see [COMPETITIVE-REVIEW.md](COMPETITIVE-REVIEW.md). The directly relevant gap was self-service session inventory/revocation: this service already stored PostgreSQL sessions but did not expose the owner-scoped controls.
 - Implemented authenticated `GET /user/sessions`, `DELETE /user/sessions/:sessionId` and `POST /user/sessions/revoke-others`. Listing is limited to 50 active sessions, sorted by recent activity, marks the current session, and omits IP/refresh hashes. Revocation is owner/expiry scoped and takes effect through the existing DB-backed JWT middleware.
+- Sensitive revocation additionally requires a server-verified session created in the last 10 minutes; refreshing does not extend the window. If expired, the client must sign in again. The existing middleware's DB lookup rejects a revoked session on its next protected API request.
 - No schema migration, provider, paid plugin, purchase, external message or production database write is required for this feature. Code and regression tests are pushed; check exact-SHA CI.
 - This is backend API support, not a completed customer UI integration or a verified LIVE deployment. Passkeys/MFA, enterprise SSO/SCIM, Organization RBAC and structured security audit logs remain unimplemented in this repository; see competitive review. Canonical identity and entitlements remain the TAKATAK master service.
 
