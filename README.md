@@ -15,6 +15,9 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 - Legacy phone inputs now normalize to E.164; ten-digit Canadian/US numbers default to `+1`. Existing wrongly prefixed records need audited migration.
 - `GET /user/upmindClientId`: retains JWT/session/user checks; the same opt-in retires new Upmind session exchange with HTTP 410.
 - `GET /user/dashboard`: legacy authenticated user dashboard. Billing collections are loaded through complete paginated Upmind lists; summary counts are `null` when an account is unlinked or Upmind data is incomplete/unavailable, never a fabricated zero.
+- `GET /user/sessions`: authenticated user's up to 50 active sessions, including current-device marker; never returns IP addresses or refresh-token hashes.
+- `DELETE /user/sessions/:sessionId`: revoke one other active session owned by the authenticated user; use `/auth/logout` for the current session.
+- `POST /user/sessions/revoke-others`: atomically revoke every other active session while preserving the current one.
 - `GET /health/live`: process liveness (200 without database check).
 - `GET /health/ready`: readiness (200 with the PostgreSQL schema available; otherwise 503).
 - `GET /health/version`: exposes the runtime revision (`revision` is a GitHub SHA or `null` if unavailable); compare with actual hosting deployment history, not CI alone.
