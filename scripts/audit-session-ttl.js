@@ -2,7 +2,9 @@
 require("dotenv").config();
 const db = require("../config/connectDb");
 
-// A familiar index name does not establish that it indexes expiresAt. Verify\n// a valid, ready, plain btree on exactly the actual expiry column.\nasync function auditSessions() {
+// A familiar index name does not establish that it indexes expiresAt. Verify
+// a valid, ready, plain btree on exactly the actual expiry column.
+async function auditSessions() {
   const { rows: [report] } = await db.query(`
     SELECT count(*)::integer AS total, count(*) FILTER (WHERE "expiresAt" <= now())::integer AS expired,
       EXISTS (
