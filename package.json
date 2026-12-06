@@ -8,6 +8,7 @@
     "start": "node index.js",
     "check:release": "node scripts/check-release-readiness.js",
     "audit:sessions": "node scripts/audit-session-ttl.js",
+    "audit:cutover": "node scripts/audit-cutover-readiness.js",
     "audit:phones": "node scripts/audit-legacy-phone-identities.js",
     "test:postgres": "node --test integration/postgres-session.js",
     "import:archive": "node scripts/import-archive.js"
