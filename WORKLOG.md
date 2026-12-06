@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-05 | Codex | codex/postgres-cutover | PR candidate | PostgreSQL-only data layer, import, CI and Coolify image | verify CI and production deployment, then reconcile customer data and public health receipts
+- 2026-12-05 | Codex | codex/postgres-cutover → PR #8 | source submitted | PostgreSQL-only data layer, import, CI and Coolify image | verify exact CI SHA and restore existing customer data before routing traffic on Coolify
 
 - 2026-12-05 | Codex | codex/mongo-session-receipt | code submitted | TK-BE-009 isolated MongoDB customer session via HTTP and empty verify-OTP input fix | verify exact SHA CI, identify production target and confirm key rotation
 

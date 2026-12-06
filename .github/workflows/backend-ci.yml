@@ -68,20 +68,23 @@ jobs:
           node --check utils/signingKeys.js
           node --check utils/requestCredentials.js
           node --check scripts/check-tracked-secrets.js
-      - name: Test the Coolify image and its three health routes
+      - name: Test the Coolify stack and all three health routes
         env:
-          TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          COMPOSE_PROJECT_NAME: takatak-ci
+          JWT_KEY_ID: ci-image
+          ISSUER: https://issuer.example.test
+          CORS_ORIGINS: https://client.example.test
         run: |
-          docker build --build-arg SOURCE_COMMIT="$GITHUB_SHA" -t takatakbackend-ci .
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           export JWT_PRIVATE_KEY="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           export JWT_PUBLIC_KEY="$(echo "$JWT_PRIVATE_KEY" | openssl pkey -pubout)"
-          docker run -d --name backend-smoke --network host \
-            -e JWT_PRIVATE_KEY -e JWT_PUBLIC_KEY -e JWT_KEY_ID=ci-image \
-            -e ISSUER=https://issuer.example.test -e CORS_ORIGINS=https://client.example.test \
-            -e DATABASE_URL="postgresql://postgres:ci-only@127.0.0.1:$TEST_PG_PORT/postgres" \
-            -e PORT=18513 takatakbackend-ci
-          trap 'docker rm -f backend-smoke >/dev/null' EXIT
-          base=http://127.0.0.1:18513/health
-          curl --retry 15 --retry-delay 2 --retry-all-errors -fsS "$base/ready" | jq -e '.status == "ready"'
+          override="$RUNNER_TEMP/backend-ci-ports.yaml"
+          echo 'services: {api: {ports: ["127.0.0.1::3000"]}}' > "$override"
+          export COMPOSE_FILE="compose.yaml:$override"
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 150
+          base="http://$(docker compose port api 3000)/health"
           curl -fsS "$base/live" | jq -e '.status == "ok"'
-          curl -fsS "$base/version" | jq -e --arg sha "$GITHUB_SHA" '.revision == $sha'
+          curl -fsS "$base/ready" | jq -e '.status == "ready"'
+          curl -fsS "$base/version" | jq -e --arg sha "$SOURCE_COMMIT" '.revision == $sha'
