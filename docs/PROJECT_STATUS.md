@@ -1,3 +1,14 @@
+## Finalisation checkpoint — 2026-12-06
+
+- Source task TK-BE-026 (Clerk parity session inventory/revocation) is complete in code and exact-SHA CI #308 succeeded at `2844d43936403505a5c6b867a1dbf305e6b02fb7`. WORKLOG marks this source task done. This does not imply LIVE deployment or customer UI integration.
+- Competitor review: `docs/COMPETITIVE-REVIEW.md` documents Clerk and the implemented session-control parity. Remaining gaps: passkeys/WebAuthn, adaptive MFA, enterprise SAML/OIDC/SCIM, structured security audit logs and device-risk controls; these belong in canonical TAKATAK Auth where appropriate.
+- LIVE remains unverified and blocked by owner-controlled Coolify service selection, verified PostgreSQL backup/archive reconciliation, compromised RSA key rotation and JWT-consumer migration, central Auth cutover, SMTP-only configuration verification, and live SHA/health/customer-session evidence. No production deployment, import, key change, external send or purchase was performed.
+- PostgreSQL 16 on Coolify remains the only approved database target. Do not reactivate MongoDB/Render instructions or claim 100% completion from CI.
+
+— Taktak
+
+---
+
 # Project status — TAKATAK legacy backend
 
 ## Competitive parity increment — 2026-12-06
