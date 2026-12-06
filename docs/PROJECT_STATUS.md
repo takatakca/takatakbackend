@@ -1,5 +1,12 @@
 # Project status — TAKATAK legacy backend
 
+## Competitive parity increment — 2026-12-06
+
+- Reviewed Clerk's official product documentation; see [COMPETITIVE-REVIEW.md](COMPETITIVE-REVIEW.md). The directly relevant gap was self-service session inventory/revocation: this service already stored PostgreSQL sessions but did not expose the owner-scoped controls.
+- Implemented authenticated `GET /user/sessions`, `DELETE /user/sessions/:sessionId` and `POST /user/sessions/revoke-others`. Listing is limited to 50 active sessions, sorted by recent activity, marks the current session, and omits IP/refresh hashes. Revocation is owner/expiry scoped and takes effect through the existing DB-backed JWT middleware.
+- No schema migration, provider, paid plugin, purchase, external message or production database write is required for this feature. Code and regression tests are pushed; check exact-SHA CI.
+- This is backend API support, not a completed customer UI integration or a verified LIVE deployment. Passkeys/MFA, enterprise SSO/SCIM, Organization RBAC and structured security audit logs remain unimplemented in this repository; see competitive review. Canonical identity and entitlements remain the TAKATAK master service.
+
 ## Cutover audit checkpoint — 2026-12-05, LIVE-only policy
 
 - Earlier `main` SHA `dc2d9bcadca705a3131dca3d25b65c8e3efe2c88` passed exact-SHA CI [47593766782](https://github.com/takatakca/takatakbackend/actions/runs/47593766782). No production Coolify deployment or historical customer reconciliation was proven by that CI.
