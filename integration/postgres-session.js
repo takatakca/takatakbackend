@@ -74,6 +74,15 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   assert.equal((await importArchive(usersFile, sessionsFile)).alreadyImported, true);
   assert.equal((await Users.findById(archived._id.$oid)).phone, "+15145550102");
   assert.deepEqual(await auditSessions(), { total: 1, expired: 1, expiryIndex: true, healthy: true });
+  // A matching index name on createdAt must not be mistaken for expiry
+  // coverage; run this only against the randomly named disposable CI DB.
+  await db.query('DROP INDEX takatak_backend.sessions_expiry_idx');
+  await db.query('CREATE INDEX sessions_expiry_idx ON takatak_backend.sessions ("createdAt")');
+  assert.deepEqual(await auditSessions(), { total: 1, expired: 1, expiryIndex: false, healthy: false });
+  await db.query('DROP INDEX takatak_backend.sessions_expiry_idx');
+  // Equivalent valid indexes need not use the old conventional index name.
+  await db.query('CREATE INDEX sessions_actual_expiry_idx ON takatak_backend.sessions ("expiresAt")');
+  assert.deepEqual(await auditSessions(), { total: 1, expired: 1, expiryIndex: true, healthy: true });
   await Session.purgeExpired();
   assert.equal((await auditSessions()).total, 0);
   assert.equal((await auditPhones()).healthy, true);
