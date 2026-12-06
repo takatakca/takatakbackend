@@ -18,6 +18,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 - `GET /user/sessions`: authenticated user's up to 50 active sessions, including current-device marker; never returns IP addresses or refresh-token hashes.
 - `DELETE /user/sessions/:sessionId`: revoke one other active session owned by the authenticated user; use `/auth/logout` for the current session.
 - `POST /user/sessions/revoke-others`: atomically revoke every other active session while preserving the current one.
+- Both revocation routes require a session created within the previous 10 minutes; refresh does not extend this step-up window. Reauthenticate with the existing OTP flow when the API returns `REAUTHENTICATION_REQUIRED`.
 - `GET /health/live`: process liveness (200 without database check).
 - `GET /health/ready`: readiness (200 with the PostgreSQL schema available; otherwise 503).
 - `GET /health/version`: exposes the runtime revision (`revision` is a GitHub SHA or `null` if unavailable); compare with actual hosting deployment history, not CI alone.
