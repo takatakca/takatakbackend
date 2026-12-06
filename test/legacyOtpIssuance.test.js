@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const bcrypt = require("bcrypt");
 const Users = require("../models/User");
-const sgMail = require("@sendgrid/mail");
+const nodemailer = require("nodemailer");
 const { login, requestNewCode, register } = require("../controller/Auth");
 const { COOLDOWN_MS, EMAIL_OTP_LIFETIME_MS, reserveLegacyOtpRequest } = require("../utils/legacyOtpIssuance");
 
@@ -15,17 +15,15 @@ function response() {
   };
 }
 function mockMail(t, send) {
-  const beforeKey = process.env.SENDGRID_API_KEY;
-  const beforeFrom = process.env.SENDER_EMAIL;
-  process.env.SENDGRID_API_KEY = "test-only-api-key";
-  process.env.SENDER_EMAIL = "testing@example.test";
-  t.mock.method(sgMail, "setApiKey", () => {});
-  t.mock.method(sgMail, "send", send);
+  const config = { SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "test-user", SMTP_PASSWORD: "test-only", SENDER_EMAIL: "testing@example.test" };
+  const before = Object.fromEntries(Object.keys(config).map(key => [key, process.env[key]]));
+  Object.assign(process.env, config);
+  t.mock.method(nodemailer, "createTransport", () => ({ sendMail: send }));
   t.after(() => {
-    if (beforeKey === undefined) delete process.env.SENDGRID_API_KEY;
-    else process.env.SENDGRID_API_KEY = beforeKey;
-    if (beforeFrom === undefined) delete process.env.SENDER_EMAIL;
-    else process.env.SENDER_EMAIL = beforeFrom;
+    for (const [key, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
 }
 const id = "507f1f77bcf86cd799439011";
@@ -67,7 +65,7 @@ test("simultaneous email login and resend only send one committed code", async t
   let committed = null;
   const issued = [];
   mockMail(t, async msg => {
-    assert.ok(saved, "Code must be committed before SendGrid invocation");
+    assert.ok(saved, "Code must be committed before SMTP invocation");
     issued.push(msg.text);
     committed = saved;
   });
@@ -91,7 +89,7 @@ test("simultaneous email login and resend only send one committed code", async t
   assert.ok(await bcrypt.compare(/code is: (\d{6})/.exec(issued[0])[1], saved.userotp));
 });
 
-test("failed SendGrid delivery retains atomic cooldown and does not return success", async t => {
+test("failed SMTP delivery retains atomic cooldown and does not return success", async t => {
   mockMail(t, async () => { throw new Error("mock provider unavailable"); });
   t.mock.method(Users, "findOne", async () => ({ _id: id, email: "user@example.test" }));
   let writes = 0;
@@ -161,7 +159,7 @@ test("registration database failure never delivers an unusable verification code
 
 test("registration keeps the saved account available for resend after email delivery outage", async t => {
   let committed;
-  mockMail(t, async () => { throw new Error("Simulated SendGrid outage"); });
+  mockMail(t, async () => { throw new Error("Simulated SMTP outage"); });
   t.mock.method(Users, "findOne", async () => null);
   t.mock.method(Users.prototype, "save", async function () {
     committed = this;
