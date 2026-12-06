@@ -48,3 +48,9 @@ What the owner does (about ten minutes, no secret is shown or needed):
 1. B1 → B2 → B3 (owner), then re-verify with the receipts in B1.
 2. B5 and B6 before any customer traffic.
 3. C items by priority after the release gates are green.
+
+## Merge decisions prepared (2026-12-06)
+
+**PR #11 — `check:archive` (TK-BE-007 preflight).** Code is ready (112/112, CI green). It was NOT run on the real archive: this session has no copy of the two NDJSON files (users, sessions), no database access and no mounted owner folder. Access missing: the archive export files, placed in a private location the agent can read (or Matt runs `npm run check:archive -- <users.ndjson> <sessions.ndjson>` himself and shares only the printed counts, which contain no emails or phones). Merging #11 does not depend on that run; the import in TK-BE-007 does (exit code 2 = blocking issues).
+
+**PR #12 — SMTP-only OTP (opened by takatakca). Recommendation: YES, merge.** TLS is enforced (STARTTLS required on 587/2525, implicit TLS on 465, port 25 refused, TLS 1.2+, certificate validation on), there is no HTTP fallback, errors are sanitised, the transport is closed; 110/110 tests and the secret guard pass on c2f0d4e. Conditions before the deploy that follows the merge: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SENDER_EMAIL` on the Coolify resource (without them OTP email fails closed with "not configured"; `SENDGRID_API_KEY` is no longer read). Minor remarks, to be fixed AFTER the merge decision, not before: remove unused `@sendgrid/mail` from package.json/lock; update the `SENDGRID_API_KEY` mentions in test/startup.test.js and test/authFixesRegression.test.js. Live SMTP delivery remains unverified (no provider access).
