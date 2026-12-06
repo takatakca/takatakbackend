@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR pending | PR pending (112/112 local) | Verified the three auth fixes on main bc837e2; added read-only `npm run check:archive` (aggregate-only archive preflight for TK-BE-007) with tests and CI syntax check; FINALIZATION.md: owner checklist for TK-BE-002 and decision options for TK-BE-007/010; live health still unverifiable (proxy 403) | next: owner runs check:archive on the real archive and confirms the Coolify host; PR #11 still open
+
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR #10 | done (merged bc837e2; main CI success; 108/108 local) | After PR #9 merge: main 2823ceb re-verified (108/108); TASK_QUEUE rows TK-BE-009/020/021/022 and FINALIZATION.md updated to the PostgreSQL reality; TK-BE-007 and TK-BE-010 documented as owner/Auth-project decisions; live health unverifiable (proxy 403, TK-BE-002); provisional remote branch claude/finalisation-list-1206 could not be deleted (proxy refuses ref deletion) | next: owner deletes that branch; owner items in docs/FINALIZATION.md section B
 
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR #9 | done (merged 2823ceb) | Re-verified the three auth fixes (PR #5) against main 9f5db43 (108/108; PostgreSQL integration 1/1 on disposable PG16); added docs/FINALIZATION.md; TK-BE-009 source scope found already done | next: merge after CI; owner items in docs/FINALIZATION.md section B

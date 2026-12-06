@@ -76,4 +76,4 @@ async function importArchive(usersFile, sessionsFile) {
 if (require.main === module) importArchive(...process.argv.slice(2)).then(report => console.log(JSON.stringify(report)))
   .catch(() => { console.error("Import failed; check archive format, unique identities, ownership and target configuration"); process.exitCode = 1; })
   .finally(db.close);
-module.exports = { importArchive };
+module.exports = { importArchive, revive };
