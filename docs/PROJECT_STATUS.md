@@ -1,3 +1,12 @@
+
+## Verified GitHub checkpoint — 2026-12-05
+
+- `main` contained PostgreSQL/Coolify cutover merged from PR #8 at `9a46b35cf61a00946c4cb23309cf2a7b8661036c`; matching Backend CI run `47592685252` passed. This is **code/isolated Docker+PostgreSQL evidence**, not a verified live Coolify release.
+- Hardened `scripts/audit-session-ttl.js` to detect a real ready/valid one-column plain btree index on `sessions."expiresAt"`, not an index merely named `sessions_expiry_idx`. The disposable PostgreSQL integration test now deliberately replaces the expected name with an index on `createdAt` (must fail the audit), then creates a differently named correct index (must pass).
+- The CI syntax step was moved before database and Coolify Compose smoke checks, and now checks `models/relational.js`, `scripts/import-archive.js` and `integration/postgres-session.js`. An intermediate test failed because of literal backslash-newlines in an audit comment; fixed in `f2bc5eb2c314be2347beb3191fe57e5c4c55722a`. Verify the final matching-SHA CI after all docs are committed.
+- GitHub issue [#7](https://github.com/takatakca/takatakbackend/issues/7) now tracks **Coolify PostgreSQL customer-data reconciliation, signed release, and production session evidence**; the former Render/MongoDB DNS error is retained as historical context.
+- **Production not verified**: the actual target Coolify resource, restored historical accounts, rotated signing keys/consumers, and live `/health/*` + customer session remain unproven. No server, production data, credentials or signing keys were changed in this session.
+
 # Project status — TAKATAK legacy backend
 
 ## PostgreSQL production cutover — 2026-12-05
