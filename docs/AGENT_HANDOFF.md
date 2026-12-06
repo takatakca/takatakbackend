@@ -1,5 +1,11 @@
 # Agent handoff — TAKATAK backend
 
+## 2026-12-05 — HTTP session with isolated MongoDB (TK-BE-009)
+
+Based on main `f35ce1a` ([successful CI](https://github.com/takatakca/takatakbackend/actions/runs/47487957488)). Corrected the empty OTP verification POST (500 HTML → 400 JSON). Run `npm test` and `npm run test:mongo` against a loopback MongoDB 7 instance (optional `TEST_MONGO_PORT`). The latter creates and drops its own generated database, captures SendGrid delivery locally and disables Upmind. It checks registration, OTP, JWKS, owner dashboard, refresh rotation and logout. CI runs the same integration using a disposable MongoDB service. Production receipt still requires the actual host and revision, signing-key rotation evidence and real provider-backed acceptance.
+
+Codex — ChatGPT Work.
+
 ## Current handoff — 2026-12-05: regression tests for the three auth fixes
 
 - **Last completed:** on `claude/peaceful-allen-xelver` (PR [#5](https://github.com/takatakca/takatakbackend/pull/5)), tests only. The three fixes were already on main (SHA-256 refresh hash stored and verified with bcrypt read-compat; signing keys from `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY`, PR #4; +1 phone normalization and exact Upmind email match). Preceding pushed SHA: main `67a2f22`. Current head: `git fetch origin && git log -1 origin/claude/peaceful-allen-xelver`.

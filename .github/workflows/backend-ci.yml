@@ -16,6 +16,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017/tcp
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +34,10 @@ jobs:
         run: node scripts/check-tracked-secrets.js
       - run: npm ci
       - run: npm test
+      - name: Verify the customer session against MongoDB
+        run: npm run test:mongo
+        env:
+          TEST_MONGO_PORT: ${{ job.services.mongo.ports[27017] }}
       - name: Syntax checks
         run: |
           node --check index.js

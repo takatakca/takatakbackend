@@ -4,6 +4,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "test:mongo": "node --test integration/mongo-session.js",
     "dev": "nodemon index.js",
     "start": "node index.js",
     "check:release": "node scripts/check-release-readiness.js",

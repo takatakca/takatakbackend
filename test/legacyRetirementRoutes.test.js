@@ -66,6 +66,13 @@ test("source merge preserves legacy entry handlers unless retirement is explicit
   }
 });
 
+test("legacy OTP verification returns a JSON input error for an empty POST", async t => {
+  const base = await serve(t, loadRouter("false"));
+  const response = await fetch(base + "/auth/verify-otp", { method: "POST" });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: "Phone or email is required" });
+});
+
 test("explicit retirement blocks all entry handlers without provider calls or cached responses", async t => {
   let calls = 0;
   for (const [, name] of entryRoutes) {

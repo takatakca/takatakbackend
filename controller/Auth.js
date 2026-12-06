@@ -148,7 +148,7 @@ const login = async (req, res) => {
 // VERIFY OTP — Twilio Verify (phone) / bcrypt check (email)
 // ======================================
 const verifyOtp = async (req, res) => {
-    const { phone, email, otp } = req.body;
+    const { phone, email, otp } = req.body || {};
 
     try {
         let user
