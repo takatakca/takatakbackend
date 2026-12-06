@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR pending | active | Re-verified the three auth fixes (PR #5) against main 9f5db43 (108/108; PostgreSQL integration 1/1 on disposable PG16); added docs/FINALIZATION.md; TK-BE-009 source scope found already done | next: merge after CI; owner items in docs/FINALIZATION.md section B
+
 - 2026-12-06 | Taktak | main | done (source + exact-SHA CI verified; LIVE deployment blocked by owner-controlled prerequisites) | Completed Clerk-parity owner-scoped session inventory and revocation APIs, 10-minute reauthentication guard, competitor review and docs; main SHA 2844d43936403505a5c6b867a1dbf305e6b02fb7 CI 47671394328 completed/success | confirm Coolify LIVE resource, authorized archive/backup, coordinated RSA rotation and canonical Auth consumers; SMTP-only transport and real health/session evidence before release; no unapproved external sends or production writes
 
 - 2026-12-05 | ChatGPT | main | done (exact final CI and LIVE archive reconciliation pending) | New read-only npm run audit:cutover checks schema/aggregate accounts, sessions and archive receipts; never claims productionApproved; unit and isolated PG rollback/import tests, syntax CI; documentation updated | verify final exact-SHA CI, authorized LIVE Coolify resource/backup/import, JWT signing rotation and real customer session; no purchases, external sends or production writes without item-specific approval
