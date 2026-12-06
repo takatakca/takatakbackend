@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: takatakbackend
+      POSTGRES_USER: takatakbackend
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a private database password in Coolify}
+    volumes:
+      - backend_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "takatakbackend", "-d", "takatakbackend"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    build:
+      context: .
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:?Supply the checked-out Git revision}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "3000"
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: takatakbackend
+      PGUSER: takatakbackend
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a private database password in Coolify}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Set the private signing key in Coolify}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Set the matching public key}
+      JWT_KEY_ID: ${JWT_KEY_ID:?Set the signing key identifier}
+      ISSUER: ${ISSUER:?Set the HTTPS issuer}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set exact HTTPS origins}
+      PASSWORD_ENCRYPT_SECRET: ${PASSWORD_ENCRYPT_SECRET:-}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
+      SENDER_EMAIL: ${SENDER_EMAIL:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
+      UPMIND_KEY: ${UPMIND_KEY:-}
+      UPMIND_BRAND_ID: ${UPMIND_BRAND_ID:-}
+      UPMIND_SECRET: ${UPMIND_SECRET:-}
+      ACCESS_TTL: ${ACCESS_TTL:-1h}
+      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-30}
+      TAKATAK_LEGACY_AUTH_RETIRED: ${TAKATAK_LEGACY_AUTH_RETIRED:-false}
+volumes:
+  backend_pgdata:

@@ -77,6 +77,26 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   await Session.purgeExpired();
   assert.equal((await auditSessions()).total, 0);
   assert.equal((await auditPhones()).healthy, true);
+  const { acquireProvisionLease, beginProvisionAttempt, persistProvisionedClient, releaseProvisionLease } =
+    require("../utils/upmindProvisionLease");
+  const owner = archived._id.$oid;
+  const claimsForOwner = await Promise.all([acquireProvisionLease(Users, owner), acquireProvisionLease(Users, owner)]);
+  const [lease] = claimsForOwner.filter(Boolean);
+  assert.equal(claimsForOwner.filter(Boolean).length, 1);
+  assert.equal(await beginProvisionAttempt(Users, owner, lease), true);
+  assert.equal(await beginProvisionAttempt(Users, owner, lease), false);
+  assert.equal(await persistProvisionedClient(Users, owner, randomUUID(), "wrong"), false);
+  assert.equal(await persistProvisionedClient(Users, owner, lease, "existing-link"), true);
+  await releaseProvisionLease(Users, owner, lease);
+  assert.equal((await Users.findById(owner).select("+upmindClientId")).upmindClientId, "existing-link");
+
+  const { reserveLegacyOtpRequest } = require("../utils/legacyOtpIssuance");
+  const { reserveEmailOtpAttempt } = require("../utils/emailOtpAttempts");
+  const issue = () => reserveLegacyOtpRequest(Users, owner, { emailHash: "test-hash" });
+  assert.deepEqual((await Promise.all([issue(), issue()])).sort(), [false, true]);
+  const pending = await Users.findById(owner).select("+userotp");
+  const attempts = await Promise.all(Array.from({ length: 8 }, () => reserveEmailOtpAttempt(Users, pending)));
+  assert.equal(attempts.filter(Boolean).length, 5);
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = "http://127.0.0.1:" + server.address().port;

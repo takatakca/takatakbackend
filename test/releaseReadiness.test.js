@@ -52,3 +52,12 @@ test("release preflight fails closed on missing secrets and unsafe origins", () 
   assert.ok(result.errors.some(message => message.includes("CORS_ORIGINS")));
   assert.ok(!JSON.stringify(result).includes("secret-value-should-not-appear"));
 });
+
+test("private Coolify database settings preserve passwords and reject incomplete config", () => {
+  const { postgresConfig } = require("../config/postgres");
+  const vars = { PGHOST: "db", PGUSER: "backend", PGDATABASE: "backend", PGPASSWORD: "test:/with@symbols" };
+  assert.equal(postgresConfig(vars).password, vars.PGPASSWORD);
+  assert.throws(() => postgresConfig({ ...vars, PGHOST: "" }));
+  assert.throws(() => postgresConfig({ ...vars, PGPORT: "invalid" }));
+  assert.throws(() => postgresConfig({ ...vars, DATABASE_URL: "https://example.test" }));
+});

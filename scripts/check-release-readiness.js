@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { postgresConfig } = require("../config/postgres");
 const { decodePem } = require("../utils/signingKeys");
 
 // Production-only offline preflight: validates configuration without printing
@@ -9,7 +10,7 @@ const { decodePem } = require("../utils/signingKeys");
 function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirname, "..")) {
   const errors = [];
   const present = name => Boolean(env[name] && String(env[name]).trim());
-  const needed = ["DATABASE_URL", "JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
+  const needed = ["JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
   for (const name of needed) {
     if (!present(name)) errors.push(name + " is missing");
   }
@@ -25,9 +26,7 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
   if (env.JWT_KEY_ID === "takatak-key") {
     errors.push("JWT_KEY_ID still uses the known legacy signing key identifier");
   }
-  if (env.DATABASE_URL && !/^postgres(?:ql)?:\/\//.test(env.DATABASE_URL)) {
-    errors.push("DATABASE_URL must be a PostgreSQL URI");
-  }
+  try { postgresConfig(env); } catch (error) { errors.push(error.message); }
   if (env.ISSUER) {
     try {
       const issuer = new URL(env.ISSUER);

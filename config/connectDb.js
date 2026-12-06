@@ -2,17 +2,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { Pool } = require("pg");
+const { postgresConfig } = require("./postgres");
 
 let pool;
 let initialized = false;
 
 function getPool() {
   if (!pool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString || !/^postgres(?:ql)?:\/\//.test(connectionString)) {
-      throw new Error("DATABASE_URL must identify the backend PostgreSQL database");
-    }
-    pool = new Pool({ connectionString, max: 10, connectionTimeoutMillis: 3000,
+    pool = new Pool({ ...postgresConfig(), max: 10, connectionTimeoutMillis: 3000,
       statement_timeout: 10000, application_name: "takatakbackend" });
     pool.on("error", () => console.error("PostgreSQL idle connection lost"));
   }
