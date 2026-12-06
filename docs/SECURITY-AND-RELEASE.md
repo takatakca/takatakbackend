@@ -15,6 +15,13 @@ Use `docs/DEPLOYMENT.md` for current database operations. Signing-key rotation s
 
 ## High-priority exposure: checked-in RSA signing key
 
+## Owner-scoped session management (2026-12-06)
+
+The API exposes `GET /user/sessions`, `DELETE /user/sessions/:sessionId` and `POST /user/sessions/revoke-others`. Every route requires the existing verified Bearer JWT middleware. SQL reads and updates are parameterized and constrained by the authenticated `userId`; single-session revocation also requires an active, unexpired row. The current session cannot be revoked through the device-list endpoint; use the existing logout endpoint. Revoke-others is a single atomic UPDATE excluding the caller's current session. The listing omits IP addresses and refresh-token hashes and returns private/no-store responses. Revoked sessions fail the existing database-backed authorization check on subsequent requests.
+
+This feature is additive and requires no schema migration or provider. It does not resolve the compromised signing-key issue below, the historical customer-data import or the unverified LIVE host.
+
+
 The public repository contains `keys/private.pem` in tracked history. Assume the private key is compromised. The corresponding public key in `keys/public.pem` and the `takatak-key` JWKS identifier must not be treated as secure proof of token origin until rotation is completed.
 
 **Coordinated action (requires deployment owner and connected consumers):**
