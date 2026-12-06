@@ -25,6 +25,9 @@ Clerk advertises session management and immediate session revocation. TAKATAK al
 - `GET /user/sessions`: return up to 50 unexpired, non-revoked sessions belonging only to the authenticated user; mark the current session.
 - `DELETE /user/sessions/:sessionId`: revoke one other active session, with owner and expiry checks; reject attempts to revoke the current session through this endpoint (use the existing logout route).
 - `POST /user/sessions/revoke-others`: atomically revoke all other active sessions while preserving the current one.
+- Both revocation actions require a server-verified session created within the last 10 minutes. Refreshing an access token does not extend this window because the check uses the immutable session `createdAt`. If the window has elapsed, the client must complete the existing sign-in/OTP flow again.
+
+Clerk also requires reverification for session revocation (10-minute default). Its published guide notes that previously issued tokens can continue to pass local JWT verification for up to 60 seconds after server-side revocation; TAKATAK's existing middleware performs a database-backed session check on every protected API request, so a revoked session fails on its next protected request: [Clerk session security and revocation](https://clerk.com/articles/how-to-secure-monitor-and-revoke-user-sessions-with-clerk), [reverification](https://clerk.com/docs/guides/secure/reverification), [session options](https://clerk.com/docs/guides/secure/session-options).
 
 Security properties: every endpoint uses the existing verified Bearer JWT middleware; SQL is parameterized; session IDs are validated; cross-account/nonexistent IDs return the same 404; responses are private/no-store; IP addresses and refresh-token hashes are never returned; revocation is enforced by the existing database-backed authorization check on subsequent requests. No new database schema, provider, paid plugin, purchase or external send is introduced.
 
