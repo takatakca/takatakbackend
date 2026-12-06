@@ -10,6 +10,8 @@ No database migration or new environment variable is needed; the endpoints use t
 - `DELETE /user/sessions/:sessionId` — revokes a single active session only when it belongs to the caller. It rejects the current session with 409 (use `POST /auth/logout`) and returns the same 404 for foreign or missing sessions.
 - `POST /user/sessions/revoke-others` — atomically marks every other unexpired session for the caller as revoked and preserves the current authenticated session.
 
+Both revocation endpoints require the caller's current server-side session to have been created within the preceding 10 minutes. The timestamp is read from PostgreSQL `sessions.createdAt`; refresh does not extend it. If the caller is outside the window, the API returns HTTP 403 with `code: REAUTHENTICATION_REQUIRED`; the client must complete the existing OTP sign-in flow again. This is a deliberate step-up safeguard for device revocation.
+
 Revocation is enforced on subsequent API requests by the existing database-backed session check. All routes set `Cache-Control: private, no-store`. No staging or pilot environment is introduced. The endpoint code is not considered LIVE until the Coolify release SHA and live API response are independently verified.
 
 
