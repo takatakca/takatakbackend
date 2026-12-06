@@ -5,7 +5,7 @@ const { generateKeyPairSync, randomBytes, randomUUID, createPublicKey } = requir
 const { once } = require("node:events");
 const { Client } = require("pg");
 const jwt = require("jsonwebtoken");
-const mail = require("@sendgrid/mail");
+const mail = require("nodemailer");
 
 // Use only a loopback PostgreSQL and an independently generated database name.
 // An inherited DATABASE_URL must never select the test's cleanup target.
@@ -36,16 +36,16 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
     JWT_PUBLIC_KEY: keys.publicKey.export({ type: "spki", format: "pem" }),
     JWT_KEY_ID: "ci-session", ISSUER: "https://issuer.example.test",
     PASSWORD_ENCRYPT_SECRET: randomBytes(32).toString("hex"),
-    SENDER_EMAIL: "service@example.test", SENDGRID_API_KEY: "SG.test",
+    SENDER_EMAIL: "service@example.test", SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "ci-user", SMTP_PASSWORD: "ci-only",
     TAKATAK_LEGACY_AUTH_RETIRED: "false", UPMIND_KEY: "", UPMIND_BRAND_ID: "",
   });
 
   let otp;
   const email = "customer@example.test";
-  t.mock.method(mail, "send", async message => {
+  t.mock.method(mail, "createTransport", () => ({ sendMail: async message => {
     assert.equal(message.to, email);
     otp = message.text.match(/\b\d{6}\b/)[0];
-  });
+  } }));
 
   const { app } = require("../index");
   await Promise.all([db.initialize(), db.initialize()]);
