@@ -1,5 +1,6 @@
 # Work log
 
+- 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR #11 | done (114/114 local) | After PR #12 merge: removed unused @sendgrid/mail (package.json + lock), replaced SENDGRID_API_KEY mentions in 3 tests and 2 Auth.js comments; check:archive still not run on the real archive (no NDJSON files/DB access here) | owner: archive files or counts; merge #11
 - 2026-12-06 | Taktak | main → PR #12 | merged; PR CI success | SMTP-only OTP Nodemailer TLS, CI #318 success, merge 3679299fe01175f4190a85f47ad5957d2c89f34b | verify merge CI and actual Coolify resource; legacy Render health URLs inaccessible; RSA/archive owner; SMTP live config unverified
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR #11 | active→ready | Merged main 9ed060c (incl. PR #12) into the PR #11 branch, resolved WORKLOG conflict only; recommendation: MERGE PR #11 (docs + read-only check:archive; no runtime path touched) | owner: merge #11 and run check:archive on the real archive
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver | done | Merge decisions prepared in docs/FINALIZATION.md: check:archive NOT run on real archive (no archive files/DB access here; needs the two NDJSON files or Matt's printed counts); PR #12 recommendation YES with SMTP env-var condition, nits to fix after merge | owner: archive run, decide #11/#12

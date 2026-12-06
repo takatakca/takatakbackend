@@ -90,7 +90,7 @@ const register = async (req, res) => {
   }
 };
 
-// Reserve the cooldown in PostgreSQL before invoking Twilio or SendGrid.
+// Reserve the cooldown in PostgreSQL before invoking Twilio or the SMTP mailer.
 // For email, the hash and expiry commit atomically in the same write; delivery
 // failure keeps the cooldown in place, allowing safe retry after 30 seconds.
 async function issueLegacyOtp(user, channel) {
@@ -107,7 +107,7 @@ async function issueLegacyOtp(user, channel) {
 }
 
 // ======================================
-// LOGIN — legacy phone via Twilio Verify / email via SendGrid
+// LOGIN — legacy phone via Twilio Verify / email via SMTP
 // ======================================
 const login = async (req, res) => {
   const { phone, email } = req.body || {};
