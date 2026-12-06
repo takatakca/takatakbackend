@@ -55,6 +55,7 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   const { importArchive } = require("../scripts/import-archive");
   const { auditPhones } = require("../scripts/audit-legacy-phone-identities");
   const { auditSessions } = require("../scripts/audit-session-ttl");
+  const { auditCutover } = require("../scripts/audit-cutover-readiness");
   const Session = require("../models/Session");
   const Users = require("../models/User");
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "takatak-archive-"));
@@ -69,8 +70,15 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   await fs.writeFile(sessionsFile, JSON.stringify({ ...expired, userId: "missing-owner" }));
   await assert.rejects(importArchive(usersFile, sessionsFile), { code: "23503" });
   assert.equal((await auditPhones()).totalAccounts, 0);
+  assert.equal((await auditCutover()).readyForManualReconciliation, false, "a rolled-back import cannot yield a cutover receipt");
   await fs.writeFile(sessionsFile, JSON.stringify(expired));
   assert.deepEqual(await importArchive(usersFile, sessionsFile), { users: 1, sessions: 1, alreadyImported: false });
+  assert.deepEqual(await auditCutover(), {
+    schemaVersion: 1, users: 1, sessions: 1, importReceipts: 1,
+    verifiedUsers: 1, readyForManualReconciliation: true,
+    productionApproved: false,
+    nextAction: "Compare original archive counts and ownership with this database, verify JWT rotation and customer login before approving LIVE traffic.",
+  });
   assert.equal((await importArchive(usersFile, sessionsFile)).alreadyImported, true);
   assert.equal((await Users.findById(archived._id.$oid)).phone, "+15145550102");
   assert.deepEqual(await auditSessions(), { total: 1, expired: 1, expiryIndex: true, healthy: true });
