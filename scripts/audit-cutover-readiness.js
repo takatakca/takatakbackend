@@ -23,7 +23,7 @@ async function auditCutover(query = db.query) {
   const counts = {};
   for (const key of numbers) {
     const value = raw[key];
-    if (!(typeof value === "string" && /^\\d+$/.test(value)) &&
+    if (!(typeof value === "string" && /^\d+$/.test(value)) &&
         !(typeof value === "number" && Number.isSafeInteger(value))) {
       throw new Error("PostgreSQL cutover audit count is invalid");
     }
