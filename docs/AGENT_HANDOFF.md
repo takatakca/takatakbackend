@@ -1,3 +1,16 @@
+## 2026-12-06 — Finalisation checkpoint (Taktak)
+
+- Read current AGENTS.md, WORKLOG.md, open PR search (zero), PROJECT_STATUS.md, TASK_QUEUE.md, DEPLOYMENT.md, DECISIONS.md, README.md, COMPETITIVE-REVIEW.md, issue #7 and the dedicated Google Drive handoff. Current Drive decision remains PostgreSQL 16 self-hosted on Coolify; historical Render/MongoDB instructions are superseded.
+- Closed TK-BE-026 source work in WORKLOG: owner-scoped active-session list, revoke-one and revoke-others APIs; 10-minute server-side recent-authentication requirement; no IP or refresh-token hash exposure. Competitor is Clerk. Exact current source SHA before this documentation checkpoint: 2844d43936403505a5c6b867a1dbf305e6b02fb7; matching Backend CI #308 / run 47671394328 completed-success. Session API code is source/CI complete, not customer UI integration or LIVE deployment.
+- Competitor gaps documented in docs/COMPETITIVE-REVIEW.md: passkeys/WebAuthn, adaptive MFA, enterprise SAML/OIDC/SCIM, structured security audit logs and device-risk controls. Keep cross-product identity, organizations and entitlements in canonical TAKATAK Auth; no parallel identity directory, paid add-on or external provider enabled.
+- LIVE release remains blocked, not performed: exact Coolify service/URL/branch unconfirmed; authorized PostgreSQL backup and original customer archive/account-session reconciliation not evidenced; historical RSA signing key remains compromised until coordinated owner rotation and consumer migration; canonical Auth consumer cutover incomplete; SMTP-only delivery configuration not verified; no exact live SHA, three public health receipts or real customer OTP→dashboard→refresh→logout receipt. Do not route traffic or import/write customer data until all gates are independently proven.
+- No purchase, subscription, external email/SMS, provider mutation, key rotation or production data write performed. Continue only after owner-controlled prerequisites; preserve PostgreSQL/Coolify as sole approved storage target. Google Drive handoff last observed updated 2026-12-06 03:55:54Z; GitHub remains detailed source of truth.
+- This handoff entry is committed with the WORKLOG completion record; fetch the latest main SHA and exact-SHA CI before treating this documentation checkpoint as release evidence.
+
+— Taktak
+
+---
+
 # Agent handoff — TAKATAK backend
 
 ## 2026-12-05 — LIVE-only PostgreSQL customer cutover evidence (latest handoff)
