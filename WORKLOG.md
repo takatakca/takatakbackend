@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-05 | ChatGPT | main | active | Harden PostgreSQL session-expiry audit to verify the actual valid btree expiresAt index, not just a familiar index name; test wrong-column replacement in disposable database | push code and integration regression; verify exact main CI; update 5 handoff docs and Google Drive; production Coolify/data import remain unverified
+
 - 2026-12-05 | Codex | codex/postgres-cutover → PR #8 | source submitted | PostgreSQL-only data layer, import, CI and Coolify image | verify exact CI SHA and restore existing customer data before routing traffic on Coolify
 
 - 2026-12-05 | Codex | codex/mongo-session-receipt | code submitted | TK-BE-009 isolated MongoDB customer session via HTTP and empty verify-OTP input fix | verify exact SHA CI, identify production target and confirm key rotation
