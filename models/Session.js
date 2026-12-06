@@ -19,6 +19,25 @@ module.exports.listActiveForUser = async userId => {
   return rows;
 };
 
+// Require a fresh OTP-created session before sensitive device revocation.
+// Refreshing a token does not update createdAt, so refresh cannot extend this window.
+module.exports.hasRecentAuthentication = async (userId, sessionId) => {
+  if (typeof userId !== "string" || !userId ||
+      typeof sessionId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)) {
+    throw new TypeError("Invalid session owner or identifier");
+  }
+  const result = await db.query(`
+    SELECT 1
+    FROM takatak_backend.sessions
+    WHERE _id = $1::uuid AND "userId" = $2
+      AND revoked = false AND "expiresAt" > now()
+      AND "createdAt" > now() - interval '10 minutes'
+    LIMIT 1
+  `, [sessionId, userId]);
+  return result.rowCount === 1;
+};
+
 // Revoke every other active session without touching the caller's current session.
 module.exports.revokeOtherSessions = async (userId, currentSessionId) => {
   if (typeof userId !== "string" || !userId ||
