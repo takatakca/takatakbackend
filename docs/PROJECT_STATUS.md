@@ -1,3 +1,4 @@
+# Project status — TAKATAK legacy backend
 
 ## Verified GitHub checkpoint — 2026-12-05
 
@@ -7,7 +8,6 @@
 - GitHub issue [#7](https://github.com/takatakca/takatakbackend/issues/7) now tracks **Coolify PostgreSQL customer-data reconciliation, signed release, and production session evidence**; the former Render/MongoDB DNS error is retained as historical context.
 - **Production not verified**: the actual target Coolify resource, restored historical accounts, rotated signing keys/consumers, and live `/health/*` + customer session remain unproven. No server, production data, credentials or signing keys were changed in this session.
 
-# Project status — TAKATAK legacy backend
 
 ## PostgreSQL production cutover — 2026-12-05
 
