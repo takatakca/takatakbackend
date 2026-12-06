@@ -1,5 +1,13 @@
 # Project status — TAKATAK legacy backend
 
+## Cutover audit checkpoint — 2026-12-05, LIVE-only policy
+
+- Earlier `main` SHA `dc2d9bcadca705a3131dca3d25b65c8e3efe2c88` passed exact-SHA CI [47593766782](https://github.com/takatakca/takatakbackend/actions/runs/47593766782). No production Coolify deployment or historical customer reconciliation was proven by that CI.
+- Added **read-only** `npm run audit:cutover` to flag an empty PostgreSQL user table or absent `archive_import` receipt before a LIVE customer migration. It returns only schema version and aggregate counts (users, sessions, verified users and import receipts). It never executes a write, starts a schema, sends mail/SMS or contacts outside providers. `productionApproved` is **always false**: even a valid receipt needs manual reconciliation against authorized original archives.
+- Added standalone tests and a disposable PostgreSQL integration check for failed rollback (no receipt), completed transactional import, and safe report contents. The true LIVE database and Coolify service were **not** contacted.
+- Current policy: LIVE is the only target environment; **no purchases, externally sent communications, provider changes, or live data writes without explicit item-specific approval**. Ordinary GitHub commits and Drive continuity updates are documented, not represented as live deployment. Check exact-SHA CI after the final docs commit.
+
+
 ## Verified GitHub checkpoint — 2026-12-05
 
 - `main` contained PostgreSQL/Coolify cutover merged from PR #8 at `9a46b35cf61a00946c4cb23309cf2a7b8661036c`; matching Backend CI run `47592685252` passed. This is **code/isolated Docker+PostgreSQL evidence**, not a verified live Coolify release.
