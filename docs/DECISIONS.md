@@ -70,7 +70,10 @@ _Last updated: 2026-12-01._
 | D-043 | Validate PostgreSQL session expiry indexes by PostgreSQL catalog metadata (actual indexed `expiresAt` column, ready/valid, plain single-key btree) instead of relying on an expected index name. | A wrongly recreated index on `createdAt` could falsely pass a name-only audit, while a properly renamed `expiresAt` index is valid; the source audit must remain read-only and live execution requires authorized Coolify DB access. |
 | D-044 | Run CI syntax checks on all new PostgreSQL support files before costly isolated database and Docker smoke steps. | Fail fast for malformed source while keeping the PostgreSQL and full Coolify Compose checks mandatory before release. |
 
-## Open decisions requiring live evidence
+## Open decisions requiring live evidence| D-045 | Add a read-only PostgreSQL cutover evidence command that intentionally cannot approve production: aggregate counts plus transactionally recorded archive receipt are minimum indicators, never proof of full historical-account reconciliation. | Avoid exposing a fresh empty identity directory or treating a receipt as a substitute for source-archive/owner verification; no live writes or outgoing provider requests from the audit. |
+| D-046 | Enforce LIVE-only external operations: no purchase, provider mutation or externally sent communication without item-specific authorization. | GitHub CI and isolated tests do not constitute a LIVE deployment, and missing Coolify/backup/rotation evidence remains a real blocker. |
+
+
 - Which backend host/service/environment should deploy `main`?
 - Which authenticated product consumes each legacy route, and when can login be retired?
 - Which JWT consumers verify the exposed key, and which migration downtime window is acceptable?
