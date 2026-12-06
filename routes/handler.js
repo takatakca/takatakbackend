@@ -3,6 +3,7 @@ const { register, requestNewCode, verifyOtp, login, getJwks, createUpmindSession
 const { getUserDashboard } = require('../controller/userDashboard');
 const { refreshTokenHandler } = require('../controller/refreshController');
 const { logoutHandler } = require('../controller/logoutController');
+const { listUserSessions, revokeUserSession, revokeOtherUserSessions } = require('../controller/userSessions');
 const authMiddleware = require('../middleware/authMiddleware');
 const router = express.Router();
 // A source merge must not cut off consumers before the coordinated Auth migration.
@@ -33,6 +34,9 @@ router.post('/auth/refresh', refreshTokenHandler);
 router.post('/auth/logout', authMiddleware, logoutHandler);
 
 router.get('/user/dashboard', authMiddleware, getUserDashboard);
+router.get('/user/sessions', authMiddleware, listUserSessions);
+router.delete('/user/sessions/:sessionId', authMiddleware, revokeUserSession);
+router.post('/user/sessions/revoke-others', authMiddleware, revokeOtherUserSessions);
 router.get('/user/upmindClientId', authMiddleware, legacyAuthRetired ? retiredLogin : createUpmindSession);
 
 module.exports = router;
