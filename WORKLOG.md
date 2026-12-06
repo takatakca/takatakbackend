@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-06 | ChatGPT | main | active | Add owner-scoped active-session inventory and revocation endpoints (Clerk parity) using existing PostgreSQL session rows; no schema/provider/live-data changes | implement list/revoke-one/revoke-others with strict ownership and no IP exposure; document API; CI exact SHA; LIVE deployment remains separate owner-gated issue #7
+
 - 2026-12-05 | ChatGPT | main | done (exact final CI and LIVE archive reconciliation pending) | New read-only npm run audit:cutover checks schema/aggregate accounts, sessions and archive receipts; never claims productionApproved; unit and isolated PG rollback/import tests, syntax CI; documentation updated | verify final exact-SHA CI, authorized LIVE Coolify resource/backup/import, JWT signing rotation and real customer session; no purchases, external sends or production writes without item-specific approval
 
 - 2026-12-05 | ChatGPT | main | done (final exact-SHA CI/production proof pending) | Hardened PostgreSQL expiry-index catalog audit (actual ready valid single-key expiresAt btree), tested wrong-column spoof and renamed correct index in disposable PG; moved syntax checks before expensive CI; retitled production issue #7 for Coolify/PG, updated five docs | verify final head+CI, update Google Drive handoff; confirm backed-up Coolify PostgreSQL import, rotated JWT keys and live API/session receipts before declaring production
