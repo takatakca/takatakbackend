@@ -48,6 +48,9 @@ async function revokeUserSession(req, res) {
     return res.status(409).json({ error: "Use logout to end the current session" });
   }
   try {
+    if (!await Session.hasRecentAuthentication(req.user.id, req.user.sid)) {
+      return res.status(403).json({ error: "Recent authentication required", code: "REAUTHENTICATION_REQUIRED" });
+    }
     const result = await Session.updateOne({
       _id: sessionId,
       userId: req.user.id,
@@ -65,6 +68,9 @@ async function revokeUserSession(req, res) {
 async function revokeOtherUserSessions(req, res) {
   if (!requireOwner(req, res)) return;
   try {
+    if (!await Session.hasRecentAuthentication(req.user.id, req.user.sid)) {
+      return res.status(403).json({ error: "Recent authentication required", code: "REAUTHENTICATION_REQUIRED" });
+    }
     const revokedCount = await Session.revokeOtherSessions(req.user.id, req.user.sid);
     return res.json({ ok: true, revokedCount });
   } catch (error) {
