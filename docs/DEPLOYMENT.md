@@ -2,6 +2,17 @@
 
 ## LIVE customer cutover gate — 2026-12-05
 
+## Self-service session management API — 2026-12-06
+
+No database migration or new environment variable is needed; the endpoints use the existing PostgreSQL `sessions` table and existing verified Bearer JWT middleware. After the exact commit is deployed to the **confirmed LIVE Coolify service**, the API contract is:
+
+- `GET /user/sessions` — authenticated user only; returns up to 50 unexpired, non-revoked sessions sorted by `lastActivity`, with `id`, `createdAt`, `lastActivity`, `expiresAt`, sanitized `deviceInfo`, and `current`. IP addresses and refresh-token hashes are never returned.
+- `DELETE /user/sessions/:sessionId` — revokes a single active session only when it belongs to the caller. It rejects the current session with 409 (use `POST /auth/logout`) and returns the same 404 for foreign or missing sessions.
+- `POST /user/sessions/revoke-others` — atomically marks every other unexpired session for the caller as revoked and preserves the current authenticated session.
+
+Revocation is enforced on subsequent API requests by the existing database-backed session check. All routes set `Cache-Control: private, no-store`. No staging or pilot environment is introduced. The endpoint code is not considered LIVE until the Coolify release SHA and live API response are independently verified.
+
+
 After verifying the **actual production Coolify resource and PostgreSQL service**, use `npm run audit:cutover` in the authorized private runtime **in read-only mode**. It executes only one PostgreSQL SELECT; it does not bootstrap schemas, import accounts, reveal user IDs or contact external systems. Its report contains only `schemaVersion`, `users`, `sessions`, `verifiedUsers`, `importReceipts` and explicit `productionApproved: false`. Exit 2 means no customer records or no recorded archive import; exit 1 indicates an audit/configuration error; exit 0 means only that **manual reconciliation can begin**, not that any data migration or launch is accepted.
 
 A database could have a receipt for an incomplete or unrelated archive, and authorized restores could follow different procedures. Therefore independently compare verified source archive totals and account ownership with target records, confirm expected sessions, signed keys, tenant boundaries and the customer OTP→dashboard→refresh→logout journey. Do not route traffic, import data or change providers automatically based on the report. Only LIVE deployment is in scope; no staging release, purchases or externally sent messages without approval for each item. No LIVE audit was executed by this code-only task.
