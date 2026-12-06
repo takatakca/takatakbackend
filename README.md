@@ -51,6 +51,8 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 Do not commit environment files, live keys or deployment credentials. CORS does not replace JWT validation or tenant authorization.
 
 ## PostgreSQL deployment and validation
+The read-only `npm run audit:cutover` command reports **only aggregate** PostgreSQL schema/account/session/archive-import counts, and rejects empty or unimported targets. Its `productionApproved` value is always `false`, including when an import receipt is present: the LIVE operator must reconcile original customer archives, signing keys and real account sessions separately. No data import, mail, SMS or deployment is performed by this audit. See `docs/DEPLOYMENT.md`.
+
 
 See [the deployment runbook](docs/DEPLOYMENT.md) for Coolify configuration, backup import, release evidence and rollback.
 
