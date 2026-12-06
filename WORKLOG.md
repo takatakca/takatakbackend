@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-06 | Taktak | taktak/smtp-otp | source submitted; CI pending | Replace OTP HTTP mail with TLS SMTP and regression coverage | verify PR CI then LIVE resource; no external sends
+- 2026-12-06 | Taktak | main → PR #12 | merged; PR CI success | SMTP-only OTP Nodemailer TLS, CI #318 success, merge 3679299fe01175f4190a85f47ad5957d2c89f34b | verify merge CI and actual Coolify resource; legacy Render health URLs inaccessible; RSA/archive owner; SMTP live config unverified
 
 - 2026-12-06 | Claude Code | claude/peaceful-allen-xelver → PR pending | PR pending | After PR #9 merge: main 2823ceb re-verified (108/108); TASK_QUEUE rows TK-BE-009/020/021/022 and FINALIZATION.md updated to the PostgreSQL reality; TK-BE-007 and TK-BE-010 documented as owner/Auth-project decisions; live health unverifiable (proxy 403, TK-BE-002); provisional remote branch claude/finalisation-list-1206 could not be deleted (proxy refuses ref deletion) | next: owner deletes that branch; owner items in docs/FINALIZATION.md section B
 
