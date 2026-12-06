@@ -2,7 +2,7 @@
 
 Single list of what remains before the backend can be called finished. Details stay in `docs/TASK_QUEUE.md`; evidence in `WORKLOG.md`. Green CI means the code checks passed, **not** that production is deployed.
 
-_Verified against `main` 9f5db43 on 2026-12-06: `npm test` 108/108 (Node 22); `npm run test:postgres` 1/1 on a disposable local PostgreSQL 16; `node scripts/check-tracked-secrets.js` passes._
+_Verified against `main` 9f5db43 and, after merging PR #9, 2823ceb on 2026-12-06: `npm test` 108/108 (Node 22); `npm run test:postgres` 1/1 on a disposable local PostgreSQL 16; `node scripts/check-tracked-secrets.js` passes._
 
 ## A. Done in source and verified
 
@@ -11,7 +11,8 @@ _Verified against `main` 9f5db43 on 2026-12-06: `npm test` 108/108 (Node 22); `n
 | Refresh token hash: stored SHA-256 = verified SHA-256; legacy bcrypt hashes accepted once then rewritten | `test/session.test.js`, `test/authFixesRegression.test.js`, PostgreSQL integration (rotation, replay, logout) |
 | Signing key from `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY`; failure never echoes key material | `test/signingKeys.test.js`, `test/authFixesRegression.test.js` |
 | Phones stored as +1 E.164; exact (case-insensitive, brand-scoped) Upmind email match | `test/phoneUtils.test.js`, `test/upmind*.test.js`, archive import normalisation in the PostgreSQL integration |
-| Isolated customer-session test on PostgreSQL (TK-BE-009 source scope) | `npm run test:postgres`, run in CI with a `postgres:16` service |
+| Isolated customer-session test on PostgreSQL (TK-BE-009 source scope) | `npm run test:postgres`, run in CI with a `postgres:16` service; 1/1 locally on a disposable PG16 |
+| OTP cooldown, duplicate phones, phone audit (TK-BE-020/021/022) | Covered on PostgreSQL: atomic cooldown and `audit:phones` in the integration test; `users.phone` UNIQUE + E.164 CHECK in `db/001-initial.sql` |
 
 ## B. Needs the owner (no code can close these)
 
@@ -24,14 +25,17 @@ _Verified against `main` 9f5db43 on 2026-12-06: `npm test` 108/108 (Node 22); `n
 
 Binding rule (AGENT_HANDOFF 2026-12-05): no purchase, outbound message, provider mutation or live data change without an explicit yes for that item.
 
-## C. Open engineering items
+## C. Open engineering items (not closable by code alone)
 
-| Item | Note |
+| Item | Why it is still open |
 | --- | --- |
-| TK-BE-010 | Canonical TAKATAK Auth, entitlements, tenant scoping — depends on the Auth project |
-| TK-BE-007 | Legacy reversible password storage (`encryptedPassword`) and historic +234 data need a coordinated migration |
-| TK-BE-020/021/022 | Rows still describe MongoDB; the logic is covered on PostgreSQL but the wording is superseded and should be refreshed |
+| TK-BE-007 | Registration still stores the password reversibly (`encryptedPassword`, AES-GCM) so Upmind can be provisioned at verification. Removing it changes the Upmind enrolment flow and the legacy-auth retirement plan: owner decision. Also: `import:archive` runs `normalizePhone`, which rejects 0-prefixed Nigerian numbers, so historic +234 rows will fail the import and need an owner-approved mapping |
+| TK-BE-010 | Canonical TAKATAK Auth, entitlements and tenant scoping depend on the Auth project, not on this repository |
 | Competitor gaps | Passkeys, adaptive MFA, SAML/OIDC/SCIM, audit logs: `docs/COMPETITIVE-REVIEW.md` |
+
+## Live verification
+
+Not possible from the agent session: the proxy returns 403 for the documented host (`takatak.onrender.com`, the old frontend) and the Coolify backend URL is not confirmed (TK-BE-002). No proxy workaround was attempted. No live SHA or health receipt exists.
 
 ## D. Order of work
 
