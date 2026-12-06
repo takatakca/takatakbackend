@@ -35,12 +35,6 @@ jobs:
       - name: Prevent newly tracked credentials
         run: node scripts/check-tracked-secrets.js
       - run: npm ci
-      - run: npm test
-      - name: Verify the customer session against PostgreSQL
-        run: npm run test:postgres
-        env:
-          TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
-          TEST_PG_PASSWORD: ci-only
       - name: Syntax checks
         run: |
           node --check index.js
@@ -68,6 +62,15 @@ jobs:
           node --check utils/signingKeys.js
           node --check utils/requestCredentials.js
           node --check scripts/check-tracked-secrets.js
+          node --check models/relational.js
+          node --check scripts/import-archive.js
+          node --check integration/postgres-session.js
+      - run: npm test
+      - name: Verify the customer session against PostgreSQL
+        run: npm run test:postgres
+        env:
+          TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          TEST_PG_PASSWORD: ci-only
       - name: Test the Coolify stack and all three health routes
         env:
           SOURCE_COMMIT: ${{ github.sha }}
