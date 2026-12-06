@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-05 | ChatGPT | main | active | Harden PostgreSQL session-expiry audit to verify the actual valid btree expiresAt index, not just a familiar index name; test wrong-column replacement in disposable database | push code and integration regression; verify exact main CI; update 5 handoff docs and Google Drive; production Coolify/data import remain unverified
+- 2026-12-05 | ChatGPT | main | done (final exact-SHA CI/production proof pending) | Hardened PostgreSQL expiry-index catalog audit (actual ready valid single-key expiresAt btree), tested wrong-column spoof and renamed correct index in disposable PG; moved syntax checks before expensive CI; retitled production issue #7 for Coolify/PG, updated five docs | verify final head+CI, update Google Drive handoff; confirm backed-up Coolify PostgreSQL import, rotated JWT keys and live API/session receipts before declaring production
 
 - 2026-12-05 | Codex | codex/postgres-cutover → PR #8 | source submitted | PostgreSQL-only data layer, import, CI and Coolify image | verify exact CI SHA and restore existing customer data before routing traffic on Coolify
 
