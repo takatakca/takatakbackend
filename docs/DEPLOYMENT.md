@@ -1,3 +1,10 @@
+
+## Release audit correction — 2026-12-05
+
+The current deployment target is **dedicated PostgreSQL 16 on Coolify**, not the old Render/MongoDB diagnosis. After a verified backup and identity import, `npm run audit:sessions` now certifies expiry-index readiness only when a **valid, ready, nonpartial, nonexpression, single-key btree index on `takatak_backend.sessions."expiresAt"`** exists, regardless of index name. A wrong-column `sessions_expiry_idx` no longer produces a false positive. The integration test checks both the wrong-column and renamed-right-column cases using a disposable database. Exit code 2 indicates missing/invalid index; do not automatically apply DDL in the production audit.
+
+The workflow now performs syntax checks before the PostgreSQL customer session test and Coolify Compose smoke test, including the relational repository and importer. GitHub CI green is not a deployment. The [production blocker #7](https://github.com/takatakca/takatakbackend/issues/7) lists real Coolify deployment, historical account reconciliation, signing-key migration, live version/ready responses and account-session acceptance still required.
+
 # Backend deployment — controlled release guide
 
 ## PostgreSQL production cutover — 2026-12-05
