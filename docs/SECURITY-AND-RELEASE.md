@@ -1,3 +1,10 @@
+
+## Current release gate — PostgreSQL/Coolify, December 2026
+
+PR #8 migrated the repository from MongoDB to PostgreSQL. Historical MongoDB index procedures below are **superseded** for this release. The current read-only `npm run audit:sessions` checks PostgreSQL catalog metadata and requires a valid ready plain one-column btree index on `takatak_backend.sessions."expiresAt"`; it cannot certify readiness based only on the old expected index name. Wrong-column replacement and renaming scenarios are covered in an isolated PostgreSQL regression test.
+
+Production release still requires verification of the dedicated Coolify service, a backed-up and reconciled archive of original account/session identities, new RS256 signing keys with all JWT consumers migrated, `npm run check:release`, both read-only audits, provider-backed OTP/Upmind tests and public SHA/health evidence. Do not activate default-OFF legacy-auth retirement or write to a live database merely because GitHub CI is green.
+
 # TAKATAK backend — security and release runbook
 
 ## PostgreSQL production cutover — 2026-12-05
