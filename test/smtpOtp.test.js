@@ -12,7 +12,7 @@ test("SMTP requires TLS for submission and validates certificates", () => {
   assert.equal(starttls.tls.minVersion, "TLSv1.2");
   assert.equal(send.smtpOptions({...env, SMTP_PORT:"465"}).secure, true);
   assert.throws(() => send.smtpOptions({...env, SMTP_PORT:"25"}), /not configured/);
-  assert.throws(() => send.smtpOptions({SENDGRID_API_KEY:"unused"}), /not configured/);
+  assert.throws(() => send.smtpOptions({}), /not configured/);
 });
 test("OTP uses SMTP only, closes transport and sanitizes delivery errors", async t => {
   const before = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));

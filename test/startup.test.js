@@ -31,7 +31,7 @@ test("legacy SMS and email do not initialize provider clients without configurat
   if (!process.env.TWILIO_VERIFY_SERVICE_SID) {
     await assert.rejects(sendOtpToPhone("+15145551234"), /not configured/);
   }
-  if (!process.env.SENDGRID_API_KEY) {
+  if (!process.env.SMTP_HOST) {
     await assert.rejects(sendOtpToEmail("user@example.com", "123456"), /not configured/);
   }
 });

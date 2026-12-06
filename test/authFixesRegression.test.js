@@ -137,7 +137,7 @@ test("a broken signing key in the environment fails closed and is never echoed",
 });
 
 test("registration stores and looks up a 10-digit number as +1 E.164", async t => {
-  useEnv(t, { PASSWORD_ENCRYPT_SECRET: "ab".repeat(32), SENDGRID_API_KEY: "", SENDER_EMAIL: "" });
+  useEnv(t, { PASSWORD_ENCRYPT_SECRET: "ab".repeat(32), SENDER_EMAIL: "" });
   const lookups = [];
   let saved;
   t.mock.method(User, "findOne", async filter => { lookups.push(filter); return null; });

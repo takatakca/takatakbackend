@@ -2,7 +2,7 @@
 
 Single list of what remains before the backend can be called finished. Details stay in `docs/TASK_QUEUE.md`; evidence in `WORKLOG.md`. Green CI means the code checks passed, **not** that production is deployed.
 
-_Verified against `main` 9f5db43 and, after merging PR #9, 2823ceb on 2026-12-06: `npm test` 108/108 (Node 22); `npm run test:postgres` 1/1 on a disposable local PostgreSQL 16; `node scripts/check-tracked-secrets.js` passes._
+_Verified against `main` 9f5db43, 2823ceb and, after PR #10, bc837e2 on 2026-12-06: `npm test` 108/108 (Node 22); `npm run test:postgres` 1/1 on a disposable local PostgreSQL 16; `node scripts/check-tracked-secrets.js` passes._
 
 ## A. Done in source and verified
 
@@ -25,20 +25,32 @@ _Verified against `main` 9f5db43 and, after merging PR #9, 2823ceb on 2026-12-06
 
 Binding rule (AGENT_HANDOFF 2026-12-05): no purchase, outbound message, provider mutation or live data change without an explicit yes for that item.
 
-## C. Open engineering items (not closable by code alone)
+## C. Open engineering items (decisions, not code)
 
-| Item | Why it is still open |
+| Item | State and recommendation |
 | --- | --- |
-| TK-BE-007 | Registration still stores the password reversibly (`encryptedPassword`, AES-GCM) so Upmind can be provisioned at verification. Removing it changes the Upmind enrolment flow and the legacy-auth retirement plan: owner decision. Also: `import:archive` runs `normalizePhone`, which rejects 0-prefixed Nigerian numbers, so historic +234 rows will fail the import and need an owner-approved mapping |
-| TK-BE-010 | Canonical TAKATAK Auth, entitlements and tenant scoping depend on the Auth project, not on this repository |
+| TK-BE-007 | **Tool added:** `npm run check:archive -- users.ndjson sessions.ndjson` is a read-only preflight on the local archive files (no database, no network). It reports counts and line numbers only, never emails or phones: 0-prefixed national numbers (e.g. Nigerian `0803…`), invalid phones, duplicate emails, duplicate numbers after +1 normalisation, sessions without an owner, and how many users still hold a reversible password. `import:archive` rolls back the whole archive on the first bad row, so run this first. **Owner decisions:** (1) how to map 0-prefixed numbers (recommended: only to +234 and only after the owner confirms those customers are Nigerian; then a reviewed mapping file, never a guess); (2) reversible password storage: it is cleared once the Upmind client is linked, so recommended path is to keep it only until then and drop the field with the canonical Auth cutover |
+| TK-BE-010 | Canonical TAKATAK Auth, entitlements and tenant scoping depend on the Auth project, not on this repository. Nothing codeable here until that contract exists |
 | Competitor gaps | Passkeys, adaptive MFA, SAML/OIDC/SCIM, audit logs: `docs/COMPETITIVE-REVIEW.md` |
 
-## Live verification
+## Live verification and TK-BE-002 (confirming the Coolify host)
 
-Not possible from the agent session: the proxy returns 403 for the documented host (`takatak.onrender.com`, the old frontend) and the Coolify backend URL is not confirmed (TK-BE-002). No proxy workaround was attempted. No live SHA or health receipt exists.
+Not possible from the agent session: the proxy returns 403 for the documented host (`takatak.onrender.com`, the old frontend) and the Coolify backend URL is not confirmed. No proxy workaround was attempted. No live SHA or health receipt exists.
+
+What the owner does (about ten minutes, no secret is shown or needed):
+1. In Coolify, open the resource whose source is `takatakca/takatakbackend`, branch `main`. Note its service name, public URL, auto-deploy setting and last deployed commit.
+2. From any machine: `curl -fsS https://<backend-url>/health/live`, `/health/ready`, `/health/version`. `/health/version` must show the same SHA as `git rev-parse origin/main` (currently bc837e2 plus any later merge).
+3. Write the service name, URL, branch and SHA into `docs/DEPLOYMENT.md` (no secrets) and close TK-BE-002.
+4. To let the agent session probe it, send the backend URL; its host then has to be allowed in the environment's network settings, which only the owner can approve.
 
 ## D. Order of work
 
 1. B1 → B2 → B3 (owner), then re-verify with the receipts in B1.
 2. B5 and B6 before any customer traffic.
 3. C items by priority after the release gates are green.
+
+## Merge decisions prepared (2026-12-06)
+
+**PR #11 — `check:archive` (TK-BE-007 preflight).** Code is ready (112/112, CI green). It was NOT run on the real archive: this session has no copy of the two NDJSON files (users, sessions), no database access and no mounted owner folder. Access missing: the archive export files, placed in a private location the agent can read (or Matt runs `npm run check:archive -- <users.ndjson> <sessions.ndjson>` himself and shares only the printed counts, which contain no emails or phones). Merging #11 does not depend on that run; the import in TK-BE-007 does (exit code 2 = blocking issues).
+
+**PR #12 — SMTP-only OTP (opened by takatakca). Recommendation: YES, merge.** TLS is enforced (STARTTLS required on 587/2525, implicit TLS on 465, port 25 refused, TLS 1.2+, certificate validation on), there is no HTTP fallback, errors are sanitised, the transport is closed; 110/110 tests and the secret guard pass on c2f0d4e. Conditions before the deploy that follows the merge: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SENDER_EMAIL` on the Coolify resource (without them OTP email fails closed with "not configured"; `SENDGRID_API_KEY` is no longer read). Minor remarks, to be fixed AFTER the merge decision, not before: remove unused `@sendgrid/mail` from package.json/lock; update the `SENDGRID_API_KEY` mentions in test/startup.test.js and test/authFixesRegression.test.js. Live SMTP delivery remains unverified (no provider access).

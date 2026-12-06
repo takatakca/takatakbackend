@@ -13,6 +13,12 @@
 
 # Agent handoff — TAKATAK backend
 
+## 2026-12-06 — archive preflight and owner checklist (latest handoff)
+
+- **Last completed:** `scripts/check-archive.js` (`npm run check:archive`), a read-only aggregate preflight of the customer archive files (counts and line numbers only; no database, network or provider). Tests in `test/archiveCheck.test.js`; `import-archive.js` now also exports `revive` (no behaviour change). `docs/FINALIZATION.md` holds the TK-BE-002 owner checklist and the TK-BE-007/010 decisions. Preceding pushed SHA: main `bc837e2` (CI success, `npm test` 108/108; 112/112 on this branch). Current head: `git fetch origin && git log -1 origin/claude/peaceful-allen-xelver`.
+- **Not done / blocked:** live health and deployed SHA unverifiable from the agent session (proxy 403; Coolify host unconfirmed, TK-BE-002); key rotation and removal of `keys/private.pem` are the owner's; provisional remote branch `claude/finalisation-list-1206` awaits deletion by the owner (proxy refuses ref deletion).
+- **Next command:** owner: `npm run check:archive -- users.ndjson sessions.ndjson` on the authorised archive copy.
+
 ## 2026-12-05 — LIVE-only PostgreSQL customer cutover evidence (latest handoff)
 
 - **Repository and source of truth:** `takatakca/takatakbackend`, `main`, previous full SHA `dc2d9bcadca705a3131dca3d25b65c8e3efe2c88` with matching successful [CI 47593766782](https://github.com/takatakca/takatakbackend/actions/runs/47593766782). Checked `AGENTS.md`, WORKLOG, commits, zero open PRs, [production issue #7](https://github.com/takatakca/takatakbackend/issues/7), PostgreSQL/Coolify release notes, and the dedicated [Google Drive handoff](https://docs.google.com/document/d/1RiuMxgvNH9Er2vqqM9RUbJqcDFqzMNNu1uupXLcLGBo/edit). No other active task was found on top of WORKLOG.

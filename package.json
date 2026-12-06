@@ -11,6 +11,7 @@
     "audit:cutover": "node scripts/audit-cutover-readiness.js",
     "audit:phones": "node scripts/audit-legacy-phone-identities.js",
     "test:postgres": "node --test integration/postgres-session.js",
+    "check:archive": "node scripts/check-archive.js",
     "import:archive": "node scripts/import-archive.js"
   },
   "keywords": [],
@@ -18,7 +19,6 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@sendgrid/mail": "^8.1.6",
     "axios": "^1.12.2",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
