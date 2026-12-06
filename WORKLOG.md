@@ -1,6 +1,6 @@
 # Work log
 
-- 2026-12-06 | ChatGPT | main | active | Add owner-scoped active-session inventory and revocation endpoints (Clerk parity) using existing PostgreSQL session rows; no schema/provider/live-data changes | implement list/revoke-one/revoke-others with strict ownership and no IP exposure; document API; CI exact SHA; LIVE deployment remains separate owner-gated issue #7
+- 2026-12-06 | Taktak | main | done (source + exact-SHA CI verified; LIVE deployment blocked by owner-controlled prerequisites) | Completed Clerk-parity owner-scoped session inventory and revocation APIs, 10-minute reauthentication guard, competitor review and docs; main SHA 2844d43936403505a5c6b867a1dbf305e6b02fb7 CI 47671394328 completed/success | confirm Coolify LIVE resource, authorized archive/backup, coordinated RSA rotation and canonical Auth consumers; SMTP-only transport and real health/session evidence before release; no unapproved external sends or production writes
 
 - 2026-12-05 | ChatGPT | main | done (exact final CI and LIVE archive reconciliation pending) | New read-only npm run audit:cutover checks schema/aggregate accounts, sessions and archive receipts; never claims productionApproved; unit and isolated PG rollback/import tests, syntax CI; documentation updated | verify final exact-SHA CI, authorized LIVE Coolify resource/backup/import, JWT signing rotation and real customer session; no purchases, external sends or production writes without item-specific approval
 
