@@ -29,7 +29,7 @@ async function listUserSessions(req, res) {
       lastActivity: row.lastActivity,
       expiresAt: row.expiresAt,
       deviceInfo: safeDeviceInfo(row.deviceInfo),
-      current: row._id === req.user.sid,
+      current: String(row._id).toLowerCase() === req.user.sid.toLowerCase(),
     }));
     return res.json({ sessions });
   } catch (error) {
@@ -44,7 +44,7 @@ async function revokeUserSession(req, res) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) {
     return res.status(400).json({ error: "Invalid session identifier" });
   }
-  if (sessionId === req.user.sid) {
+  if (sessionId.toLowerCase() === req.user.sid.toLowerCase()) {
     return res.status(409).json({ error: "Use logout to end the current session" });
   }
   try {
