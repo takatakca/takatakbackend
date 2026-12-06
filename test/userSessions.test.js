@@ -63,6 +63,7 @@ test("session inventory rejects missing authenticated owner before database acce
 
 test("revoking one session is scoped to owner, active status and expiry", async t => {
   let captured;
+  t.mock.method(Session, "hasRecentAuthentication", async () => true);
   t.mock.method(Session, "updateOne", async (filter, changes) => {
     captured = { filter, changes };
     return { matchedCount: 1 };
@@ -89,6 +90,7 @@ test("revoking current session through the device list is rejected; logout owns 
 });
 
 test("invalid and foreign/nonexistent session IDs do not reveal ownership", async t => {
+  t.mock.method(Session, "hasRecentAuthentication", async () => true);
   t.mock.method(Session, "updateOne", async () => ({ matchedCount: 0 }));
   const invalid = response();
   await revokeUserSession(request({ params: { sessionId: "not-a-uuid" } }), invalid);
@@ -99,8 +101,21 @@ test("invalid and foreign/nonexistent session IDs do not reveal ownership", asyn
   assert.deepEqual(missing.body, { error: "Active session not found" });
 });
 
+
+test("session revocation requires a fresh OTP-created session and refresh cannot extend it", async t => {
+  t.mock.method(Session, "hasRecentAuthentication", async () => false);
+  t.mock.method(Session, "updateOne", async () => {
+    assert.fail("no session may be changed without recent authentication");
+  });
+  const res = response();
+  await revokeUserSession(request({ params: { sessionId: OTHER } }), res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.code, "REAUTHENTICATION_REQUIRED");
+});
+
 test("revoke other sessions preserves the current authenticated session", async t => {
   let args;
+  t.mock.method(Session, "hasRecentAuthentication", async (owner, sid) => owner === OWNER && sid === CURRENT);
   t.mock.method(Session, "revokeOtherSessions", async (...values) => {
     args = values;
     return 3;
@@ -116,6 +131,7 @@ test("PostgreSQL session operations are parameterized and preserve the current d
   let query;
   t.mock.method(db, "query", async (sql, values) => {
     query = { sql, values };
+    if (/SELECT 1/i.test(sql)) return { rowCount: 1, rows: [{ "?column?": 1 }] };
     if (/^\s*SELECT/i.test(sql)) return { rows: [{ _id: OTHER }] };
     return { rowCount: 2 };
   });
@@ -129,6 +145,10 @@ test("PostgreSQL session operations are parameterized and preserve the current d
   assert.match(query.sql, /ORDER BY "lastActivity" DESC/);
   assert.match(query.sql, /LIMIT 50/);
   assert.doesNotMatch(query.sql, /refreshHash|\bip\b/);
+
+  assert.equal(await Session.hasRecentAuthentication(OWNER, CURRENT), true);
+  assert.deepEqual(query.values, [CURRENT, OWNER]);
+  assert.match(query.sql, /"createdAt" > now\(\) - interval '10 minutes'/);
 
   const count = await Session.revokeOtherSessions(OWNER, CURRENT);
   assert.equal(count, 2);
