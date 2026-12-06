@@ -67,6 +67,9 @@ _Last updated: 2026-12-01._
 | D-041 | Prefer `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` PEM values from the host secret store over key files; keep `*_KEY_PATH` and the bundled public key as fallbacks. | Hosts can rotate without files on disk or in Git; the fallbacks keep an unidentified live deployment working until the owner switches. `keys/private.pem` is removed only after the new key is live (runbook). |
 | D-042 | Mount `cookie-parser`; keep the header fallback in `requestCredentials`. | Standard `req.cookies` for refresh/logout; handlers mounted without the middleware (tests, other apps) still read cookies. |
 
+| D-043 | Validate PostgreSQL session expiry indexes by PostgreSQL catalog metadata (actual indexed `expiresAt` column, ready/valid, plain single-key btree) instead of relying on an expected index name. | A wrongly recreated index on `createdAt` could falsely pass a name-only audit, while a properly renamed `expiresAt` index is valid; the source audit must remain read-only and live execution requires authorized Coolify DB access. |
+| D-044 | Run CI syntax checks on all new PostgreSQL support files before costly isolated database and Docker smoke steps. | Fail fast for malformed source while keeping the PostgreSQL and full Coolify Compose checks mandatory before release. |
+
 ## Open decisions requiring live evidence
 - Which backend host/service/environment should deploy `main`?
 - Which authenticated product consumes each legacy route, and when can login be retired?
