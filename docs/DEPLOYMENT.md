@@ -1,3 +1,4 @@
+# Backend deployment — controlled release guide
 
 ## Release audit correction — 2026-12-05
 
@@ -5,7 +6,6 @@ The current deployment target is **dedicated PostgreSQL 16 on Coolify**, not the
 
 The workflow now performs syntax checks before the PostgreSQL customer session test and Coolify Compose smoke test, including the relational repository and importer. GitHub CI green is not a deployment. The [production blocker #7](https://github.com/takatakca/takatakbackend/issues/7) lists real Coolify deployment, historical account reconciliation, signing-key migration, live version/ready responses and account-session acceptance still required.
 
-# Backend deployment — controlled release guide
 
 ## PostgreSQL production cutover — 2026-12-05
 
