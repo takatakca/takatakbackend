@@ -47,7 +47,7 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 | `ACCESS_TTL` | JWT TTL (defaults to 1 hour) |
 | `REFRESH_TTL_DAYS` | Refresh session sliding TTL (defaults to 30 days) |
 | `CORS_ORIGINS` | Comma-separated **exact** trusted browser origins |
-| `SENDGRID_API_KEY`, `SENDER_EMAIL` | Legacy email OTP |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SENDER_EMAIL` | OTP email via authenticated TLS SMTP only (465 implicit TLS; 587/2525 mandatory STARTTLS). No HTTP mail fallback. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | Legacy phone OTP |
 | `UPMIND_KEY`, `UPMIND_BRAND_ID`, `UPMIND_SECRET` | Existing Upmind integration |
 | `PASSWORD_ENCRYPT_SECRET` | Legacy password encryption key |
