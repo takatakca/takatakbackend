@@ -44,6 +44,7 @@ jobs:
           node --check controller/authSession.js
           node --check controller/Auth.js
           node --check controller/userDashboard.js
+          node --check controller/userSessions.js
           node --check middleware/authMiddleware.js
           node --check services/upmindService.js
           node --check utils/upmindProvisionLease.js
@@ -64,6 +65,7 @@ jobs:
           node --check utils/requestCredentials.js
           node --check scripts/check-tracked-secrets.js
           node --check models/relational.js
+          node --check models/Session.js
           node --check scripts/import-archive.js
           node --check integration/postgres-session.js
       - run: npm test
