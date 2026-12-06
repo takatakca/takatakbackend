@@ -1,5 +1,12 @@
 # Backend deployment — controlled release guide
 
+## LIVE customer cutover gate — 2026-12-05
+
+After verifying the **actual production Coolify resource and PostgreSQL service**, use `npm run audit:cutover` in the authorized private runtime **in read-only mode**. It executes only one PostgreSQL SELECT; it does not bootstrap schemas, import accounts, reveal user IDs or contact external systems. Its report contains only `schemaVersion`, `users`, `sessions`, `verifiedUsers`, `importReceipts` and explicit `productionApproved: false`. Exit 2 means no customer records or no recorded archive import; exit 1 indicates an audit/configuration error; exit 0 means only that **manual reconciliation can begin**, not that any data migration or launch is accepted.
+
+A database could have a receipt for an incomplete or unrelated archive, and authorized restores could follow different procedures. Therefore independently compare verified source archive totals and account ownership with target records, confirm expected sessions, signed keys, tenant boundaries and the customer OTP→dashboard→refresh→logout journey. Do not route traffic, import data or change providers automatically based on the report. Only LIVE deployment is in scope; no staging release, purchases or externally sent messages without approval for each item. No LIVE audit was executed by this code-only task.
+
+
 ## Release audit correction — 2026-12-05
 
 The current deployment target is **dedicated PostgreSQL 16 on Coolify**, not the old Render/MongoDB diagnosis. After a verified backup and identity import, `npm run audit:sessions` now certifies expiry-index readiness only when a **valid, ready, nonpartial, nonexpression, single-key btree index on `takatak_backend.sessions."expiresAt"`** exists, regardless of index name. A wrong-column `sessions_expiry_idx` no longer produces a false positive. The integration test checks both the wrong-column and renamed-right-column cases using a disposable database. Exit code 2 indicates missing/invalid index; do not automatically apply DDL in the production audit.
