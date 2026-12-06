@@ -3,7 +3,7 @@
 const COOLDOWN_MS = 30_000;
 const EMAIL_OTP_LIFETIME_MS = 5 * 60_000;
 
-// MongoDB alone chooses the winner when multiple API workers request an OTP.
+// PostgreSQL alone chooses the winner when multiple API workers request an OTP.
 // A simple read/check/user.save() would let parallel sends bypass the cooldown.
 async function reserveLegacyOtpRequest(User, userId, options = {}) {
   const { now = new Date(), emailHash = null } = options;

@@ -21,7 +21,7 @@ test("production release preflight accepts matching external RSA keys and truste
   fs.writeFileSync(publicPath, first.publicKey, { mode: 0o600 });
   const vars = {
     NODE_ENV: "production",
-    MONGO_URI: "mongodb://localhost:27017/takatak",
+    DATABASE_URL: "postgresql://localhost:5432/takatak",
     PRIVATE_KEY_PATH: privatePath,
     PUBLIC_KEY_PATH: publicPath,
     JWT_KEY_ID: "new-takatak-key-2026",
@@ -51,4 +51,13 @@ test("release preflight fails closed on missing secrets and unsafe origins", () 
   assert.ok(result.errors.some(message => message.includes("PRIVATE_KEY_PATH")));
   assert.ok(result.errors.some(message => message.includes("CORS_ORIGINS")));
   assert.ok(!JSON.stringify(result).includes("secret-value-should-not-appear"));
+});
+
+test("private Coolify database settings preserve passwords and reject incomplete config", () => {
+  const { postgresConfig } = require("../config/postgres");
+  const vars = { PGHOST: "db", PGUSER: "backend", PGDATABASE: "backend", PGPASSWORD: "test:/with@symbols" };
+  assert.equal(postgresConfig(vars).password, vars.PGPASSWORD);
+  assert.throws(() => postgresConfig({ ...vars, PGHOST: "" }));
+  assert.throws(() => postgresConfig({ ...vars, PGPORT: "invalid" }));
+  assert.throws(() => postgresConfig({ ...vars, DATABASE_URL: "https://example.test" }));
 });

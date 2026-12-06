@@ -1,5 +1,11 @@
 # TAKATAK backend — security and release runbook
 
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+Use `docs/DEPLOYMENT.md` for current database operations. Signing-key rotation still requires coordination with the token consumers.
+
 ## High-priority exposure: checked-in RSA signing key
 
 The public repository contains `keys/private.pem` in tracked history. Assume the private key is compromised. The corresponding public key in `keys/public.pem` and the `takatak-key` JWKS identifier must not be treated as secure proof of token origin until rotation is completed.

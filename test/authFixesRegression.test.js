@@ -141,7 +141,7 @@ test("registration stores and looks up a 10-digit number as +1 E.164", async t =
   const lookups = [];
   let saved;
   t.mock.method(User, "findOne", async filter => { lookups.push(filter); return null; });
-  t.mock.method(User.prototype, "save", async function () { await this.validate(); saved = this; });
+  t.mock.method(User.prototype, "save", async function () { saved = this; });
   t.mock.method(console, "error", () => {});
 
   const body = { firstName: "Ada", lastName: "Test", email: " Ada@Example.com ", username: "ada",

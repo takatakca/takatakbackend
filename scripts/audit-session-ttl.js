@@ -1,51 +1,17 @@
 "use strict";
 require("dotenv").config();
-const mongoose = require("mongoose");
+const db = require("../config/connectDb");
 
-// This audit never creates or deletes indexes or modifies customer data.
-function assessSessionIndexes(indexes) {
-  if (!Array.isArray(indexes)) throw new TypeError("Expected MongoDB index array");
-
-  const correct = indexes.find(i =>
-    i.key && Object.keys(i.key).length === 1 && i.key.expiresAt === 1 &&
-    i.expireAfterSeconds === 0
-  );
-  const oldTtl = indexes.filter(i =>
-    i.key && Object.keys(i.key).length === 1 && i.key.createdAt === 1 &&
-    Number.isFinite(i.expireAfterSeconds) && i.expireAfterSeconds >= 0
-  );
-  return {
-    healthy: Boolean(correct) && oldTtl.length === 0,
-    expiresAtTtlPresent: Boolean(correct),
-    obsoleteCreatedAtTtlIndexes: oldTtl.map(i => i.name || "(unnamed)"),
-    recommendation: !correct
-      ? "Create expiresAt TTL with expireAfterSeconds: 0 after reviewing the correct database and backup."
-      : oldTtl.length
-        ? "After backup and verification, remove only the obsolete createdAt TTL index by verified name."
-        : "No session TTL index migration is needed.",
-  };
+async function auditSessions() {
+  const { rows: [report] } = await db.query(`
+    SELECT count(*)::integer AS total, count(*) FILTER (WHERE "expiresAt" <= now())::integer AS expired,
+      EXISTS (SELECT 1 FROM pg_index WHERE indexrelid = to_regclass('takatak_backend.sessions_expiry_idx')
+        AND indisvalid AND indrelid = 'takatak_backend.sessions'::regclass) AS "expiryIndex"
+    FROM takatak_backend.sessions`);
+  return { ...report, healthy: report.expiryIndex };
 }
-
-async function main() {
-  if (!process.env.MONGO_URI) {
-    console.error("Session TTL audit requires MONGO_URI in the authorized environment");
-    process.exitCode = 1;
-    return;
-  }
-
-  try {
-    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
-    const indexes = await mongoose.connection.db.collection("sessions").indexes();
-    const result = assessSessionIndexes(indexes);
-    console.log(JSON.stringify(result, null, 2));
-    if (!result.healthy) process.exitCode = 2;
-  } catch (err) {
-    console.error("Read-only session TTL audit could not complete:", err.name || "connection error");
-    process.exitCode = 1;
-  } finally {
-    await mongoose.disconnect().catch(() => {});
-  }
-}
-
-if (require.main === module) main();
-module.exports = { assessSessionIndexes };
+if (require.main === module) auditSessions().then(report => {
+  console.log(JSON.stringify(report));
+  if (!report.healthy) process.exitCode = 2;
+}).catch(() => { console.error("Session audit unavailable"); process.exitCode = 1; }).finally(db.close);
+module.exports = { auditSessions };

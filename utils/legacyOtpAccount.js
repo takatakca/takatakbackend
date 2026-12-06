@@ -9,10 +9,8 @@ class AmbiguousLegacyPhoneError extends Error {
   }
 }
 
-// Historical records may contain duplicate phone numbers: unlike email,
-// the phone field has no unique MongoDB index. An arbitrary findOne() is
-// unsafe for a Twilio Verify assertion: the OTP proves the phone, not which
-// of two accounts owns it. Limit reads to two and refuse ambiguous identity.
+// The unique phone constraint prevents new collisions. Refuse ambiguous legacy
+// matches defensively if a restored schema is missing that constraint.
 async function findUniqueLegacyPhoneUser(phone, { withUpmind = false } = {}) {
   const storedPhone = normalizePhone(phone);
   const selection = withUpmind

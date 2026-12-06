@@ -1,4 +1,12 @@
 # Architecture and release decisions — TAKATAK backend
+
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+The relational schema preserves account identifiers and session owners. Conditional SQL updates enforce OTP attempts/consumption, refresh rotation and Upmind leases. Coolify deployment and live revision require independent evidence.
+
+— Codex pour Taktak.
 _Last updated: 2026-12-01._
 
 | ID | Decision | Why / consequence |

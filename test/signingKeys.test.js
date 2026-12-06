@@ -79,6 +79,7 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
     JWT_KEY_ID: "takatak-env-2026",
   });
 
+  t.mock.method(require("../config/connectDb"), "initialized", () => true);
   const { app } = require("../index");
   assert.ok(app.router.stack.some(layer => layer.name === "cookieParser"), "cookie-parser is mounted");
 
@@ -130,7 +131,7 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
 test("release preflight accepts inline keys and rejects the exposed legacy public key", () => {
   const vars = {
     NODE_ENV: "production",
-    MONGO_URI: "mongodb://localhost:27017/takatak",
+    DATABASE_URL: "postgresql://localhost:5432/takatak",
     JWT_PRIVATE_KEY: Buffer.from(pair.privateKey).toString("base64"),
     JWT_PUBLIC_KEY: pair.publicKey.trim().replace(/\n/g, "\\n"),
     JWT_KEY_ID: "new-takatak-key-2026",

@@ -2,14 +2,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { postgresConfig } = require("../config/postgres");
 const { decodePem } = require("../utils/signingKeys");
 
 // Production-only offline preflight: validates configuration without printing
-// secret values or contacting customers, MongoDB, Twilio or Upmind.
+// secret values or contacting customers, PostgreSQL, Twilio or Upmind.
 function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirname, "..")) {
   const errors = [];
   const present = name => Boolean(env[name] && String(env[name]).trim());
-  const needed = ["MONGO_URI", "JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
+  const needed = ["JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
   for (const name of needed) {
     if (!present(name)) errors.push(name + " is missing");
   }
@@ -25,9 +26,7 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
   if (env.JWT_KEY_ID === "takatak-key") {
     errors.push("JWT_KEY_ID still uses the known legacy signing key identifier");
   }
-  if (env.MONGO_URI && !/^mongodb(?:\+srv)?:\/\//.test(env.MONGO_URI)) {
-    errors.push("MONGO_URI must be a MongoDB URI");
-  }
+  try { postgresConfig(env); } catch (error) { errors.push(error.message); }
   if (env.ISSUER) {
     try {
       const issuer = new URL(env.ISSUER);

@@ -17,12 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
-      mongo:
-        image: mongo:7.0
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
         ports:
-          - 27017/tcp
+          - 5432/tcp
         options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +36,11 @@ jobs:
         run: node scripts/check-tracked-secrets.js
       - run: npm ci
       - run: npm test
-      - name: Verify the customer session against MongoDB
-        run: npm run test:mongo
+      - name: Verify the customer session against PostgreSQL
+        run: npm run test:postgres
         env:
-          TEST_MONGO_PORT: ${{ job.services.mongo.ports[27017] }}
+          TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          TEST_PG_PASSWORD: ci-only
       - name: Syntax checks
         run: |
           node --check index.js
@@ -65,3 +68,23 @@ jobs:
           node --check utils/signingKeys.js
           node --check utils/requestCredentials.js
           node --check scripts/check-tracked-secrets.js
+      - name: Test the Coolify stack and all three health routes
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          COMPOSE_PROJECT_NAME: takatak-ci
+          JWT_KEY_ID: ci-image
+          ISSUER: https://issuer.example.test
+          CORS_ORIGINS: https://client.example.test
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_PRIVATE_KEY="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
+          export JWT_PUBLIC_KEY="$(echo "$JWT_PRIVATE_KEY" | openssl pkey -pubout)"
+          override="$RUNNER_TEMP/backend-ci-ports.yaml"
+          echo 'services: {api: {ports: ["127.0.0.1::3000"]}}' > "$override"
+          export COMPOSE_FILE="compose.yaml:$override"
+          trap 'docker compose down -v' EXIT
+          docker compose up --build --wait --wait-timeout 150
+          base="http://$(docker compose port api 3000)/health"
+          curl -fsS "$base/live" | jq -e '.status == "ok"'
+          curl -fsS "$base/ready" | jq -e '.status == "ready"'
+          curl -fsS "$base/version" | jq -e --arg sha "$SOURCE_COMMIT" '.revision == $sha'

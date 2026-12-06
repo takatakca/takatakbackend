@@ -1,5 +1,21 @@
 # Backend deployment — controlled release guide
 
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+### Deploy the API and PostgreSQL on Coolify
+
+For a dedicated, newly provisioned Coolify stack use the repository's `compose.yaml`. It starts PostgreSQL 16 with a named volume, passes the database password to both services without URL interpolation, and exposes only the API to Coolify's proxy. Set the domain on `api:3000` after data reconciliation. Keep the same Coolify resource and volume identity on subsequent deployments. For an existing PostgreSQL resource use the standalone Dockerfile and its private database URL.
+
+1. Select the backend's dedicated PostgreSQL database on the private Coolify network. Use a persistent database volume and an operator-verified backup. Configure the API's `DATABASE_URL` as a runtime secret with access to its own database and permission to create the `takatak_backend` schema. Do not expose the database port publicly.
+2. Build this repository's Dockerfile on Coolify. Expose container port 3000, use `/health/ready` for traffic admission and enable source-commit injection (`SOURCE_COMMIT` build argument or runtime environment). Configure the signing pair, key ID, HTTPS issuer, allowed origins and required provider settings from the existing secret store. The image excludes the historic private key and runs the release preflight.
+3. For a service with existing accounts, keep customer traffic closed during import. From a trusted one-off container using the same database, run `npm run import:archive -- /private/users.ndjson /private/sessions.ndjson` with an existing offline export. The importer reads newline-delimited JSON, preserves IDs, dates, session ownership, OTP state and refresh hashes, and normalizes phone and email. Conflicts roll back both collections. Rerunning an identical archive is safe. Reconcile account/session totals before opening traffic. A PostgreSQL backup can instead be restored by its operator. Do not initialize a new empty production identity directory over an existing customer base.
+4. Start the candidate, run `npm run audit:phones` and `npm run audit:sessions`. Check the public `/health/live` (200, ok), `/health/ready` (200, ready) and `/health/version` (200, exact 40-character Git SHA) against the provider deployment record. Confirm an authorized customer can sign in, open their dashboard, refresh and sign out before routing production requests.
+5. Keep the PostgreSQL volume and a verified backup when rolling back the API image. Use a PostgreSQL-compatible image and preserve writes made since cutover. The former Render URL is a separate service and cannot attest a Coolify deployment.
+
+— Codex pour Taktak.
+
 ## 2026-11-07 source reconciliation: retirement activation is separate
 
 The source integration of PR #1 does **not** retire live login by itself. `TAKATAK_LEGACY_AUTH_RETIRED=true` is an exact startup opt-in; leave it unset or `false` while consumers migrate. No value was installed in production by this session. A process restart/redeploy is required after an approved flag change. The old unconditional PR branch is not a release target.

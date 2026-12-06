@@ -1,32 +1,53 @@
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
-dotenv.config();
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { Pool } = require("pg");
+const { postgresConfig } = require("./postgres");
 
-const connectString = process.env.MONGO_URI;
+let pool;
+let initialized = false;
 
-async function connectdb() {
-  if (!connectString) {
-    throw new Error("MongoDB connection string (MONGO_URI) is not defined in environment variables.");
+function getPool() {
+  if (!pool) {
+    pool = new Pool({ ...postgresConfig(), max: 10, connectionTimeoutMillis: 3000,
+      statement_timeout: 10000, application_name: "takatakbackend" });
+    pool.on("error", () => console.error("PostgreSQL idle connection lost"));
   }
-
-  await mongoose.connect(connectString);
-  console.log('Database connection successful');
+  return pool;
 }
 
-module.exports = connectdb;
+async function initialize() {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(173001, 1)");
+    const { rows } = await client.query("SELECT to_regclass('takatak_backend.schema_version') AS installed");
+    if (!rows[0].installed) {
+      await client.query(fs.readFileSync(path.join(__dirname, "../db/001-initial.sql"), "utf8"));
+    }
+    const result = await client.query("SELECT max(version) AS version FROM takatak_backend.schema_version");
+    if (result.rows[0].version !== 1) throw new Error("Unsupported backend schema version");
+    await client.query("COMMIT");
+    initialized = true;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
-
-
-// const mongoose = require('mongoose');
-// const dotenv = require('dotenv');
-// dotenv.config();
-
-
-// const connectstring = process.env.connectString;
-
-// async function connectdb(){
-//     await mongoose.connect(connectstring);
-//     console.log('database connection successful');
-// }
-
-// module.exports = connectdb;
+function query(sql, values) { return getPool().query(sql, values); }
+async function ready() {
+  if (!initialized) return false;
+  try {
+    const result = await query("SELECT version FROM takatak_backend.schema_version WHERE version = 1");
+    return result.rowCount === 1;
+  } catch { return false; }
+}
+async function close() {
+  initialized = false;
+  if (pool) await pool.end();
+  pool = undefined;
+}
+module.exports = { initialize, query, getPool, ready, initialized: () => initialized, close };

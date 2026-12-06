@@ -1,5 +1,13 @@
 # Agent handoff — TAKATAK backend
 
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+Base 3fa65936beb3417403524914ee1b6f0ca4892627. Run `npm ci`, `npm test`, and `npm run test:postgres` against an isolated loopback PostgreSQL. Verify exact CI SHA, restore authorized archives where required and capture the Coolify deployment and public health receipts. No production data import has been evidenced.
+
+— Codex pour Taktak.
+
 ## 2026-12-05 — HTTP session with isolated MongoDB (TK-BE-009)
 
 Based on main `f35ce1a` ([successful CI](https://github.com/takatakca/takatakbackend/actions/runs/47487957488)). Corrected the empty OTP verification POST (500 HTML → 400 JSON). Run `npm test` and `npm run test:mongo` against a loopback MongoDB 7 instance (optional `TEST_MONGO_PORT`). The latter creates and drops its own generated database, captures SendGrid delivery locally and disables Upmind. It checks registration, OTP, JWKS, owner dashboard, refresh rotation and logout. CI runs the same integration using a disposable MongoDB service. Production receipt still requires the actual host and revision, signing-key rotation evidence and real provider-backed acceptance.

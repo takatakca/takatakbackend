@@ -3,7 +3,7 @@ const { randomUUID } = require("node:crypto");
 
 const DEFAULT_LEASE_MS = 2 * 60 * 1000;
 
-// A short-lived MongoDB compare-and-set lease serializes Upmind client POSTs
+// A short-lived PostgreSQL compare-and-set lease serializes Upmind client POSTs
 // for one local user across API instances. No new master identity is created.
 async function acquireProvisionLease(Model, userId, now = new Date(), ttlMs = DEFAULT_LEASE_MS) {
   if (!userId || !(now instanceof Date) || !Number.isFinite(now.getTime()) ||

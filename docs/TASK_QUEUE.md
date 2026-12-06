@@ -1,4 +1,12 @@
 # Task queue — TAKATAK backend
+
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+Current release tasks: verify the PostgreSQL CI, identify the dedicated Coolify resource, reconcile existing account data, and capture all three production health responses and a customer session receipt. Prior Atlas tasks are cancelled.
+
+— Codex pour Taktak.
 _Last review: 2026-11-07. Newest authoritative progress is in WORKLOG.md._
 
 | ID | Priority | Status | Work | Definition of done |

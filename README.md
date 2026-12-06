@@ -1,6 +1,6 @@
 # TAKATAK legacy backend
 
-This Express 5 / MongoDB service is an **existing legacy API**, not a new TAKATAK identity authority. The GROUPE TAKATAK ecosystem must use its canonical identity, tenant-scoped permissions and entitlements. Do not build a separate master customer directory in this service.
+This Express 5 / PostgreSQL service is an **existing legacy API**, not a new TAKATAK identity authority. The GROUPE TAKATAK ecosystem must use its canonical identity, tenant-scoped permissions and entitlements. Do not build a separate master customer directory in this service.
 
 ## Project continuation
 
@@ -16,7 +16,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 - `GET /user/upmindClientId`: retains JWT/session/user checks; the same opt-in retires new Upmind session exchange with HTTP 410.
 - `GET /user/dashboard`: legacy authenticated user dashboard. Billing collections are loaded through complete paginated Upmind lists; summary counts are `null` when an account is unlinked or Upmind data is incomplete/unavailable, never a fabricated zero.
 - `GET /health/live`: process liveness (200 without database check).
-- `GET /health/ready`: readiness (200 with MongoDB connected; otherwise 503).
+- `GET /health/ready`: readiness (200 with the PostgreSQL schema available; otherwise 503).
 - `GET /health/version`: exposes the runtime revision (`revision` is a GitHub SHA or `null` if unavailable); compare with actual hosting deployment history, not CI alone.
 - Legacy email OTP verification enforces at most five attempts per code and atomically consumes a successful code. These legacy routes still await the central TAKATAK Auth cutover.
 
@@ -24,7 +24,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 
 Use Node.js 20 or newer. Run `npm ci`, configure environment variables outside Git, then `npm run dev`. Run `npm test` for unit tests; CI runs these checks on pushes and pull requests.
 
-For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, the new signing key pair in `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` (or external `PRIVATE_KEY_PATH`/`PUBLIC_KEY_PATH`), new `JWT_KEY_ID`, MongoDB URI and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
+For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, the new signing key pair in `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` (or external `PRIVATE_KEY_PATH`/`PUBLIC_KEY_PATH`), new `JWT_KEY_ID`, PostgreSQL DATABASE_URL and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
 
 Required runtime configuration depends on the enabled legacy integrations. In particular:
 
@@ -33,7 +33,7 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 | `TAKATAK_LEGACY_AUTH_RETIRED` | Exact `true` enables retirement after migration; unset/false retains current routes. Read once at startup; activation requires restart and the deployment runbook. |
 | `PORT` | HTTP port (default 3000) |
 | `NODE_ENV` | Set to `production` for secure refresh cookies |
-| `MONGO_URI` | MongoDB connection string |
+| `DATABASE_URL` | Private PostgreSQL connection URL on Coolify |
 | `JWT_PRIVATE_KEY` | **Preferred.** RS256 private key PEM held in the host's secret store (plain, `\n`-escaped or base64). Takes precedence over `PRIVATE_KEY_PATH` |
 | `JWT_PUBLIC_KEY` | Matching public key PEM (same formats) for verification and JWKS. Takes precedence over `PUBLIC_KEY_PATH` |
 | `PRIVATE_KEY_PATH` | Fallback: path to an **external** private key file. Never point it at `keys/private.pem` |
@@ -50,20 +50,12 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 
 Do not commit environment files, live keys or deployment credentials. CORS does not replace JWT validation or tenant authorization.
 
-## Legacy phone identity audit
+## PostgreSQL deployment and validation
 
-Legacy MongoDB accounts may share a phone number. SMS login, resend and verification now reject ambiguous phone matches (HTTP 409) instead of selecting the first matching user. The current phone field does **not** have a guaranteed global unique index, so this guard is not a replacement for an approved data migration.
+See [the deployment runbook](docs/DEPLOYMENT.md) for Coolify configuration, backup import, release evidence and rollback.
 
-When the correct authorized MongoDB database is known, run `npm run audit:phones` with read-only permissions. It reports only counts of duplicate phone identities and whether a full unique phone index exists; it does not print actual numbers. Exit 0 means the audit sees zero collisions and a unique index, 2 means a review is needed, and 1 means the audit could not finish. Do not create a unique index before reviewing actual legacy collisions, backup/ownership requirements and the canonical TAKATAK Auth cutover.
+`npm test` runs unit and HTTP contract tests. `npm run test:postgres` creates a uniquely named disposable database on loopback PostgreSQL, initializes the schema, imports offline fixtures and verifies registration, OTP, JWKS, dashboard, refresh and logout. Set `TEST_PG_PORT`, `TEST_PG_USER` and `TEST_PG_PASSWORD` as needed. The integration uses a simulated email transport and does not contact billing providers.
 
-**Audit precision (October 2026):** `npm run audit:phones` now groups equivalent saved E.164 and Canadian/US national representations inside MongoDB 4.4+, and separately reports `invalidPhoneAccounts`. Read-only output contains counts only; no phone values. An index is not safe to add until the actual database and ownership have been reviewed. See `docs/DEPLOYMENT.md`.
+PostgreSQL enforces normalized phone/email uniqueness and session ownership. Expired sessions are rejected immediately and reclaimed in bounded batches. `npm run audit:phones` and `npm run audit:sessions` return aggregate counts. Existing accounts can be imported from offline NDJSON with `npm run import:archive -- users.ndjson sessions.ndjson`.
 
-## Deployment status and release requirements
-
-GitHub Actions workflow `Backend CI` checks this repository; **it does not deploy production**. Verify the selected hosting service, deployment branch, environment, key mounting, MongoDB connectivity and the external TAKATAK Auth cutover before enabling production auto-deploy.
-
-**Security blocker:** a private signing key has previously been committed under `keys/private.pem` in this public repository. Treat it as exposed; follow [the rotation runbook](docs/SECURITY-AND-RELEASE.md). Removing only the file from the current branch does not remove it from Git history. Do not rotate keys independently of downstream JWT verifiers.
-
-**Database migration:** old sessions may still be deleted by a previous 7-day MongoDB TTL index on `createdAt`. Follow the index migration section in the runbook; new sessions use `expiresAt`.
-
-For cross-product identity, one tenant must never receive another tenant's customer data simply because it shares the global TAKATAK identity.
+The legacy signing key remains compromised. Configure a fresh matched key pair from the secret store before routing production traffic.

@@ -26,7 +26,6 @@ test("Upmind lease is per-user, expires automatically and uses atomic compare-an
   assert.ok(acquired[0].filter.$or.some(q => q.upmindProvisionLockExpiresAt?.$lte === now));
   assert.equal(acquired[0].updates.$set.upmindProvisionLockExpiresAt.getTime() - now.getTime(), DEFAULT_LEASE_MS);
   assert.equal(acquired[0].options.new, true);
-  assert.ok(Users.schema.path("upmindProvisionLockExpiresAt"));
 });
 
 test("failed concurrent lease claim must not gain permission to create a client", async t => {
