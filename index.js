@@ -5,8 +5,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
-const mongoose = require("mongoose");
-const connectdb = require("./config/connectDb");
+const db = require("./config/connectDb");
 const router = require("./routes/handler");
 const { getReleaseRevision } = require("./utils/releaseRevision");
 
@@ -36,8 +35,9 @@ app.use(cors({
 
 // Load balancers can probe liveness independently of database readiness.
 app.get("/health/live", (_req, res) => res.json({ status: "ok" }));
-app.get("/health/ready", (_req, res) => {
-  const ready = mongoose.connection.readyState === 1;
+app.get("/health/ready", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  const ready = await db.ready();
   res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not_ready" });
 });
 
@@ -47,15 +47,33 @@ app.get("/health/version", (_req, res) => {
   res.json({ revision: getReleaseRevision() });
 });
 
-app.use("/", router);
+app.use("/", (_req, res, next) => {
+  if (db.initialized()) return next();
+  res.set("Cache-Control", "no-store").status(503).json({ error: "Service initializing" });
+}, router);
 
 async function start() {
-  // Do not accept traffic before the database is connected.
-  await connectdb();
+  let retry, cleanup;
+  let stopped = false;
+  async function prepare() {
+    try {
+      await db.initialize();
+      if (!stopped) {
+        const { purgeExpired } = require("./models/Session");
+        cleanup = setInterval(() => purgeExpired().catch(() => console.error("Session cleanup unavailable")), 60000);
+        cleanup.unref();
+      }
+    } catch {
+      console.error("PostgreSQL schema unavailable; retrying in 10 seconds");
+      if (!stopped) retry = setTimeout(prepare, 10000);
+    }
+  }
   const port = Number.parseInt(process.env.PORT || "3000", 10);
   const server = app.listen(port, "0.0.0.0", () => {
     console.log(`TAKATAK backend listening on port ${port}`);
   });
+  server.once("close", () => { stopped = true; clearTimeout(retry); clearInterval(cleanup); });
+  void prepare();
   return server;
 }
 

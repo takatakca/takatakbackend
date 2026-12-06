@@ -71,13 +71,18 @@ test("secret validation is lazy and rejects missing or malformed keys", t => {
   assert.throws(() => encrypt(""), TypeError);
 });
 
-test("existing Upmind linkage clears a loaded temporary reversible password", async () => {
+test("existing Upmind linkage clears a loaded temporary reversible password", async t => {
   let saves = 0;
   const user = {
     upmindClientId: "already-linked-client",
     encryptedPassword: "ciphertext",
     async save() { saves++; },
   };
+  t.mock.method(Users, "updateOne", async (filter, changes) => {
+    assert.equal(filter.upmindClientId, user.upmindClientId);
+    assert.equal(changes.$unset.encryptedPassword, 1);
+    saves++;
+  });
   const result = await ensureUpmindClient(user);
   assert.equal(result, user);
   assert.equal(user.encryptedPassword, undefined);

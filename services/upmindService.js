@@ -174,8 +174,9 @@ async function getTickets(clientId) {
 async function ensureUpmindClient(user) {
   if (user.upmindClientId) {
     if (user.encryptedPassword) {
+      await Users.updateOne({ _id: user._id, upmindClientId: user.upmindClientId,
+        encryptedPassword: user.encryptedPassword }, { $unset: { encryptedPassword: 1 } });
       user.encryptedPassword = undefined;
-      await user.save();
     }
     return user;
   }

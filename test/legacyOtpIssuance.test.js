@@ -30,7 +30,7 @@ function mockMail(t, send) {
 }
 const id = "507f1f77bcf86cd799439011";
 
-test("one MongoDB atomic request reserves email OTP hash, expiry and cooldown together", async () => {
+test("one PostgreSQL atomic request reserves email OTP hash, expiry and cooldown together", async () => {
   const now = new Date("2026-10-16T08:00:00Z");
   let call;
   const db = {
@@ -141,7 +141,7 @@ test("registration database failure never delivers an unusable verification code
   t.mock.method(Users, "findOne", async () => null);
   t.mock.method(Users.prototype, "save", async () => {
     const error = new Error("duplicate key");
-    error.code = 11000;
+    error.code = "23505";
     throw error;
   });
   const before = process.env.PASSWORD_ENCRYPT_SECRET;

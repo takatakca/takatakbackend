@@ -21,7 +21,7 @@ test("production release preflight accepts matching external RSA keys and truste
   fs.writeFileSync(publicPath, first.publicKey, { mode: 0o600 });
   const vars = {
     NODE_ENV: "production",
-    MONGO_URI: "mongodb://localhost:27017/takatak",
+    DATABASE_URL: "postgresql://localhost:5432/takatak",
     PRIVATE_KEY_PATH: privatePath,
     PUBLIC_KEY_PATH: publicPath,
     JWT_KEY_ID: "new-takatak-key-2026",

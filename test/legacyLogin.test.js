@@ -36,7 +36,7 @@ test("legacy login throttles repeated SMS/email OTP requests using saved timesta
   }
   await check({ phone: "(514) 555-0184" });
   await check({ email: "someone@example.com" });
-  assert.equal(calls, 2, "Both request paths use MongoDB CAS");
+  assert.equal(calls, 2, "Both request paths use PostgreSQL CAS");
 });
 
 test("invalid phone values return HTTP 400, not a server error", async () => {

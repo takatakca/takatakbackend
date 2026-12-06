@@ -1,16 +1,11 @@
-const mongoose = require("mongoose");
+"use strict";
+const db = require("../config/connectDb");
+const repository = require("./relational");
+module.exports = repository("takatak_backend.sessions", ["_id","userId","refreshHash","createdAt","lastActivity",
+  "expiresAt","revoked","deviceInfo","ip"]);
 
-const SessionSchema = new mongoose.Schema({
-  _id: { type: String, required: true }, // UUID v4 session ID
-  // Matches the actual model name registered by models/User.js.
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "Users", required: true },
-  refreshHash: { type: String, required: true },
-  createdAt: { type: Date, default: Date.now },
-  lastActivity: { type: Date, default: Date.now },
-  expiresAt: { type: Date, required: true, expires: 0 },
-  revoked: { type: Boolean, default: false },
-  deviceInfo: { type: String },
-  ip: { type: String },
-});
-
-module.exports = mongoose.model("Session", SessionSchema);
+// Reads enforce expiry immediately. Each worker can reclaim a bounded batch.
+module.exports.purgeExpired = () => db.query(`
+  DELETE FROM takatak_backend.sessions WHERE _id IN (
+    SELECT _id FROM takatak_backend.sessions WHERE "expiresAt" <= now()
+    ORDER BY "expiresAt" LIMIT 1000 FOR UPDATE SKIP LOCKED)`);

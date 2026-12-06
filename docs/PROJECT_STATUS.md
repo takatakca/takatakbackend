@@ -1,5 +1,13 @@
 # Project status — TAKATAK legacy backend
 
+## PostgreSQL production cutover — 2026-12-05
+
+Matt selected self-hosted PostgreSQL on Coolify for this service. Use the current README and the PostgreSQL runbook below for operations. All earlier storage-provider instructions in this file describe superseded deployments.
+
+The relational schema preserves account identifiers and session owners. Conditional SQL updates enforce OTP attempts/consumption, refresh rotation and Upmind leases. Coolify deployment and live revision require independent evidence.
+
+— Codex pour Taktak.
+
 ## Current checkpoint — 2026-12-01 (source change on PR branch; production unverified)
 
 - Signing keys load from `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (host secret store; plain, `\n`-escaped or base64 PEM) through `utils/signingKeys.js`, used by session issue, refresh, auth middleware and JWKS. `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH` remain as fallbacks, so existing hosts are unaffected. `npm run check:release` accepts either form and still rejects the exposed key.

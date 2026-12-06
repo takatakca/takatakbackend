@@ -59,7 +59,7 @@ const register = async (req, res) => {
       lastOtpRequestedAt: now,
     });
 
-    // Never email a code for an account that has not committed in MongoDB.
+    // Never email a code for an account that has not committed in PostgreSQL.
     // Duplicate-key races are handled after the insert, not just via findOne.
     await RegUser.save();
     try {
@@ -79,10 +79,10 @@ const register = async (req, res) => {
     if (error?.code === "INVALID_PHONE_NUMBER") {
       return res.status(400).json({ error: "Invalid phone number. Use international format (+country code)." });
     }
-    if (error?.code === 11000) {
+    if (error?.code === "23505") {
       return res.status(409).json({ error: "User already exists or username is taken" });
     }
-    if (error?.name === "ValidationError") {
+    if (error?.code === "23514" || error?.code === "23502") {
       return res.status(400).json({ error: "Invalid registration information" });
     }
     console.error("Registration Error:", error.response?.status || error.message);
@@ -90,7 +90,7 @@ const register = async (req, res) => {
   }
 };
 
-// Reserve the cooldown in MongoDB before invoking Twilio or SendGrid.
+// Reserve the cooldown in PostgreSQL before invoking Twilio or SendGrid.
 // For email, the hash and expiry commit atomically in the same write; delivery
 // failure keeps the cooldown in place, allowing safe retry after 30 seconds.
 async function issueLegacyOtp(user, channel) {
@@ -166,24 +166,14 @@ const verifyOtp = async (req, res) => {
                     return res.status(400).json({ message: 'Invalid or expired code' });
                 }
 
-                const wasAlreadyVerified = user.isVerified;
-
-            // update user record as verified
-            user.isVerified = true;
-            user.verifiedAt = new Date();
-            user.userotp = undefined; // clear any email OTP leftovers
-            user.regTokenExpires = undefined;
-
-            if (wasAlreadyVerified) {
-              user.lastAction = "login";
-            } else {
-              user.lastAction = "register";
-            }
-            user.lastActionAt = new Date();
-            user.activity.push({ action: user.lastAction, at: user.lastActionAt });
-
-            // Verification must be durable even when Upmind association already exists.
-            await user.save();
+            const now = new Date();
+            const action = user.isVerified ? "login" : "register";
+            user = await Users.findOneAndUpdate(
+                { _id: user._id, phone: user.phone },
+                { $set: { isVerified: true, phoneVerified: true, verifiedAt: now, lastAction: action, lastActionAt: now, otpAttempts: 0 },
+                  $unset: { userotp: 1, regTokenExpires: 1 }, $push: { activity: { action, at: now } } }
+            ).select("+encryptedPassword +upmindClientId");
+            if (!user) return res.status(401).json({ error: "Phone account unavailable" });
             // Ensure Upmind client exists
             user = await ensureUpmindClient(user)
 
@@ -232,7 +222,7 @@ const verifyOtp = async (req, res) => {
                 return res.status(400).json({ message: "Invalid or expired code" });
             }
 
-            // The attempt is reserved in MongoDB before comparing the hash.
+            // The attempt is reserved in PostgreSQL before comparing the hash.
             const reserved = await reserveEmailOtpAttempt(Users, pending);
             if (!reserved) {
                 return res.status(429).json({ message: "Too many attempts or code expired. Request a new code." });

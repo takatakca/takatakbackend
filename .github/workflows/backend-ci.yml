@@ -17,12 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
-      mongo:
-        image: mongo:7.0
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
         ports:
-          - 27017/tcp
+          - 5432/tcp
         options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +36,11 @@ jobs:
         run: node scripts/check-tracked-secrets.js
       - run: npm ci
       - run: npm test
-      - name: Verify the customer session against MongoDB
-        run: npm run test:mongo
+      - name: Verify the customer session against PostgreSQL
+        run: npm run test:postgres
         env:
-          TEST_MONGO_PORT: ${{ job.services.mongo.ports[27017] }}
+          TEST_PG_PORT: ${{ job.services.postgres.ports[5432] }}
+          TEST_PG_PASSWORD: ci-only
       - name: Syntax checks
         run: |
           node --check index.js

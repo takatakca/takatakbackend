@@ -26,12 +26,6 @@ test("ambiguous Upmind matches cannot auto-link a customer", () => {
   assert.equal(findExactClientMatch(null, "owner@example.com", "our-brand"), null);
 });
 
-test("Upmind retry state has a persisted schema field", () => {
-  const field = User.schema.path("upmindRetryNeeded");
-  assert.ok(field);
-  assert.equal(field.instance, "Boolean");
-});
-
 test("Upmind search fetches all pages before resolving a customer", async () => {
   const calls = [];
   const records = [

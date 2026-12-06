@@ -1,5 +1,7 @@
 # Work log
 
+- 2026-12-05 | Codex | codex/postgres-cutover | PR candidate | PostgreSQL-only data layer, import, CI and Coolify image | verify CI and production deployment, then reconcile customer data and public health receipts
+
 - 2026-12-05 | Codex | codex/mongo-session-receipt | code submitted | TK-BE-009 isolated MongoDB customer session via HTTP and empty verify-OTP input fix | verify exact SHA CI, identify production target and confirm key rotation
 
 - 2026-12-05 | Claude Code | claude/peaceful-allen-xelver → PR #5 | PR #5 (105/105 local; CI on PR) | Regression tests pinning the three auth fixes already on main: refresh hash stored = hash verified (SHA-256, legacy bcrypt rotates out), signing key from env never echoed, +1 phone storage and exact Upmind email match | next: merge after CI; owner key rotation and keys/private.pem removal stay open (TK-BE-001/023)

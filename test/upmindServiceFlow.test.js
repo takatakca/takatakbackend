@@ -11,7 +11,7 @@ function isolatedUpmindService(t, fakeHttp) {
   process.env.UPMIND_KEY = "test-key-not-for-production";
   process.env.UPMIND_BRAND_ID = "brand-test";
   t.mock.method(axios, "create", () => fakeHttp);
-  // In-memory CAS-shaped MongoDB stub: tracks one user's lease, attempted
+  // In-memory CAS-shaped PostgreSQL stub: tracks one user's lease, attempted
   // remote writes and guarded owner-only Upmind linkage across retries.
   const db = { lock: null, attemptedAt: null, linkedId: null, review: false, deny: false, writes: [], searches: 0 };
   t.mock.method(Users, "findOneAndUpdate", (_filter, update) => {
@@ -154,7 +154,7 @@ test("Upmind only provisions from a verified complete empty search with valid re
   assert.equal(user.upmindClientId, "valid-provision-id");
   assert.equal(user.encryptedPassword, undefined);
   assert.equal(user.upmindRetryNeeded, false);
-  assert.equal(user.saves, 0, "Association uses a guarded MongoDB update");
+  assert.equal(user.saves, 0, "Association uses a guarded PostgreSQL update");
   assert.equal(service.__mockDb.writes.length, 3, "Mark remote attempt, persist, then release");
   assert.equal(service.__mockDb.writes[0].update.$set.upmindRetryNeeded, true);
   assert.equal(service.__mockDb.writes[1].update.$set.upmindClientId, "valid-provision-id");
@@ -162,7 +162,7 @@ test("Upmind only provisions from a verified complete empty search with valid re
   assert.equal(service.__mockDb.attemptedAt, null);
 });
 
-test("a second worker without the MongoDB lease cannot POST a duplicate Upmind client", async t => {
+test("a second worker without the PostgreSQL lease cannot POST a duplicate Upmind client", async t => {
   const oldSecret = process.env.PASSWORD_ENCRYPT_SECRET;
   process.env.PASSWORD_ENCRYPT_SECRET = "a".repeat(64);
   t.after(() => {

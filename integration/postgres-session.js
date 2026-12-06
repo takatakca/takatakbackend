@@ -3,19 +3,34 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { generateKeyPairSync, randomBytes, randomUUID, createPublicKey } = require("node:crypto");
 const { once } = require("node:events");
-const mongoose = require("mongoose");
+const { Client } = require("pg");
 const jwt = require("jsonwebtoken");
 const mail = require("@sendgrid/mail");
 
-// Use only a loopback MongoDB and an independently generated database name.
-// An inherited MONGO_URI must never select the test's cleanup target.
-test("customer registers, verifies email, opens dashboard, refreshes and signs out against MongoDB", async t => {
-  const port = Number(process.env.TEST_MONGO_PORT || 27017);
+// Use only a loopback PostgreSQL and an independently generated database name.
+// An inherited DATABASE_URL must never select the test's cleanup target.
+test("customer registers, verifies email, opens dashboard, refreshes and signs out against PostgreSQL", async t => {
+  const port = Number(process.env.TEST_PG_PORT || 5432);
   assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
   const database = "takatak_ci_" + randomUUID().replaceAll("-", "");
+  const conn = new URL("postgresql://127.0.0.1/postgres");
+  conn.port = String(port);
+  conn.username = process.env.TEST_PG_USER || "postgres";
+  conn.password = process.env.TEST_PG_PASSWORD || "";
+  const admin = new Client({ connectionString: conn.href, connectionTimeoutMillis: 3000 });
+  await admin.connect();
+  await admin.query('CREATE DATABASE "' + database + '"');
+  conn.pathname = database;
+  const db = require("../config/connectDb");
+  let server;
+  t.after(async () => {
+    if (server) await new Promise(resolve => server.close(resolve));
+    await db.close();
+    try { await admin.query('DROP DATABASE "' + database + '"'); } finally { await admin.end(); }
+  });
   const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
   Object.assign(process.env, {
-    MONGO_URI: `mongodb://127.0.0.1:${port}/${database}?directConnection=true&serverSelectionTimeoutMS=10000`,
+    DATABASE_URL: conn.href,
     NODE_ENV: "production",
     JWT_PRIVATE_KEY: keys.privateKey.export({ type: "pkcs8", format: "pem" }),
     JWT_PUBLIC_KEY: keys.publicKey.export({ type: "spki", format: "pem" }),
@@ -33,16 +48,35 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   });
 
   const { app } = require("../index");
-  await require("../config/connectDb")();
-  let server;
-  t.after(async () => {
-    try {
-      if (server) await new Promise(resolve => server.close(resolve));
-      await mongoose.connection.dropDatabase();
-    } finally {
-      await mongoose.disconnect();
-    }
-  });
+  await Promise.all([db.initialize(), db.initialize()]);
+  const fs = require("node:fs/promises");
+  const os = require("node:os");
+  const path = require("node:path");
+  const { importArchive } = require("../scripts/import-archive");
+  const { auditPhones } = require("../scripts/audit-legacy-phone-identities");
+  const { auditSessions } = require("../scripts/audit-session-ttl");
+  const Session = require("../models/Session");
+  const Users = require("../models/User");
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "takatak-archive-"));
+  t.after(() => fs.rm(temp, { recursive: true, force: true }));
+  const usersFile = path.join(temp, "users.ndjson");
+  const sessionsFile = path.join(temp, "sessions.ndjson");
+  const archived = { _id: { $oid: "507f1f77bcf86cd799439011" }, firstName: "Archived", lastName: "Customer",
+    role: "user", isVerified: true, email: "ARCHIVED@example.test", phone: "5145550102" };
+  await fs.writeFile(usersFile, JSON.stringify(archived) + "\n");
+  const expired = { _id: randomUUID(), userId: archived._id, refreshHash: "archived-digest",
+    expiresAt: { $date: "2020-01-01T00:00:00Z" } };
+  await fs.writeFile(sessionsFile, JSON.stringify({ ...expired, userId: "missing-owner" }));
+  await assert.rejects(importArchive(usersFile, sessionsFile), { code: "23503" });
+  assert.equal((await auditPhones()).totalAccounts, 0);
+  await fs.writeFile(sessionsFile, JSON.stringify(expired));
+  assert.deepEqual(await importArchive(usersFile, sessionsFile), { users: 1, sessions: 1, alreadyImported: false });
+  assert.equal((await importArchive(usersFile, sessionsFile)).alreadyImported, true);
+  assert.equal((await Users.findById(archived._id.$oid)).phone, "+15145550102");
+  assert.deepEqual(await auditSessions(), { total: 1, expired: 1, expiryIndex: true, healthy: true });
+  await Session.purgeExpired();
+  assert.equal((await auditSessions()).total, 0);
+  assert.equal((await auditPhones()).healthy, true);
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = "http://127.0.0.1:" + server.address().port;
@@ -71,7 +105,9 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   assert.equal(registered.status, 201);
   const { userId } = await registered.json();
   assert.ok(otp);
-  const verified = await post("/auth/verify-otp", { email, otp });
+  const verifications = await Promise.all([post("/auth/verify-otp", { email, otp }), post("/auth/verify-otp", { email, otp })]);
+  assert.equal(verifications.filter(response => response.status === 200).length, 1);
+  const verified = verifications.find(response => response.status === 200);
   assert.equal(verified.status, 200);
   const originalCookies = cookies(verified);
   const { token } = await verified.json();
@@ -91,7 +127,10 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   assert.equal(profile.user.email, email);
   assert.equal(profile.integrationStatus, "not_linked");
 
-  const refreshed = await post("/auth/refresh", {}, { cookie: originalCookies });
+  const rotations = await Promise.all([post("/auth/refresh", {}, { cookie: originalCookies }),
+    post("/auth/refresh", {}, { cookie: originalCookies })]);
+  assert.deepEqual(rotations.map(response => response.status).sort(), [200, 401]);
+  const refreshed = rotations.find(response => response.status === 200);
   assert.equal(refreshed.status, 200);
   const rotatedCookies = cookies(refreshed);
   assert.notEqual(rotatedCookies, originalCookies);

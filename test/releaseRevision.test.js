@@ -10,6 +10,7 @@ test("release revision never guesses or exposes arbitrary environment strings", 
   assert.equal(getReleaseRevision({ RELEASE_SHA: "main" }), null);
   assert.equal(getReleaseRevision({ RELEASE_SHA: "secret-value" }), null);
   assert.equal(getReleaseRevision({ RELEASE_SHA: sha.toUpperCase() }), sha);
+  assert.equal(getReleaseRevision({ SOURCE_COMMIT: sha }), sha);
   assert.equal(getReleaseRevision({ RENDER_GIT_COMMIT: sha }), sha);
   assert.equal(getReleaseRevision({ GIT_COMMIT_SHA: sha }), sha);
   assert.equal(getReleaseRevision({ RELEASE_SHA: "untrusted", RENDER_GIT_COMMIT: sha }), sha);

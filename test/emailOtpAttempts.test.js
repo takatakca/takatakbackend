@@ -47,7 +47,6 @@ test("legacy email verification enforces five failed attempts before lockout", a
   await verifyOtp({ body: { email: "member@example.com", otp: "123456" } }, blocked);
   assert.equal(blocked.statusCode, 429);
   assert.equal(reservations, MAX_EMAIL_OTP_ATTEMPTS);
-  assert.ok(Users.schema.path("otpAttempts"));
 });
 
 test("invalid email OTP shape cannot reach database verification", async t => {
@@ -59,7 +58,7 @@ test("invalid email OTP shape cannot reach database verification", async t => {
   assert.equal(queried, false);
 });
 
-test("single-use OTP reservation and consumption carry atomic MongoDB guards", async () => {
+test("single-use OTP reservation and consumption carry atomic PostgreSQL guards", async () => {
   const user = {
     _id: "507f1f77bcf86cd799439011",
     userotp: "hash",
