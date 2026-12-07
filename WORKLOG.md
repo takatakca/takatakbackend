@@ -1,5 +1,6 @@
 # Work log
 
+- 2026-12-07 | Claude Code | claude/peaceful-allen-xelver (no PR yet) | done (docs); 116/116 local | Main b71e5a0 verified (CI success; PRs #15 and #16 merged, 0 open). Added docs/GO-LIVE.md: deploy-day sequence from compose.yaml/Dockerfile (variable names only, key rotation coincides with the first compose deploy because JWT_* are mandatory, verification via scripts/verify-rotation.js, rollback). Nothing run live; skills index/verification_deploiement absent | owner: Coolify host/URL, SMTP secrets, key pair, deploy; PR for this branch on request
 - 2026-12-07 | Taktak | taktak/remove-unused-resend | source cleanup pushed; CI pending | Removed unused Resend SDK and exclusive transitive dependencies; preserved SMTP and OTP resend routes | verify exact CI and merge; Coolify handled separately
 
 - 2026-12-07 | Claude Code | claude/peaceful-allen-xelver → PR #14 | done (no new code needed) | Re-verified the three fixes on main d9c85c9 (already merged via PR #5; no duplicate PR): 27/27 targeted regression tests, 116/116 full suite; runtime code identical to main; no key material in source (signingKeys.js only detects the PEM marker). No further owner-independent rotation step exists (verifier done in PR #14). verification_deploiement / skills index absent from this environment | owner: merge #14; rotation steps 1-3,5; Coolify host
