@@ -1,27 +1,19 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 
-// Known PRE-EXISTING public-repository exposure; not an exception for new keys.
-// The exact Git blob is pinned so it cannot be silently changed or replaced.
-// Rotation is separately tracked in issue #2.
-const LEGACY_EXPOSED_PATH = "keys/private.pem";
-const LEGACY_EXPOSED_GIT_BLOB_SHA = "81e7abd68ccd10f39717825e33442e35364dfa61";
-
-function gitBlobSha(buffer) {
-  const prefix = Buffer.from("blob " + buffer.length + "\0", "utf8");
-  return crypto.createHash("sha1").update(prefix).update(buffer).digest("hex");
-}
+// The legacy private key (issue #2) was removed from the tree on 2026-12-07
+// after rotation to host-managed environment keys (owner approval 2026-12-07).
+// Git history still holds the old key: it stays compromised forever and must
+// never be trusted again. No private-key material may ever be committed.
+const FORBIDDEN_TRACKED_PATH = "keys/private.pem";
 
 function inspectTrackedFile(filename, data) {
   const normalized = filename.replace(/\\/g, "/");
   const buffer = Buffer.isBuffer(data) ? data : Buffer.from(String(data));
-  if (normalized === LEGACY_EXPOSED_PATH) {
-    return gitBlobSha(buffer) === LEGACY_EXPOSED_GIT_BLOB_SHA
-      ? []
-      : ["Previously exposed private key was modified; no new key may be committed at this path"];
+  if (normalized === FORBIDDEN_TRACKED_PATH) {
+    return ["Tracked private key path is forbidden"];
   }
 
   const base = path.posix.basename(normalized).toLowerCase();
@@ -50,23 +42,18 @@ function scanTrackedFiles(root = path.resolve(__dirname, "..")) {
   const names = execFileSync("git", ["ls-files", "-z"], { cwd: root })
     .toString("utf8").split("\0").filter(Boolean);
   const findings = [];
-  let legacyExposureSeen = false;
   for (const name of names) {
-    if (name === LEGACY_EXPOSED_PATH) legacyExposureSeen = true;
     const data = fs.readFileSync(path.join(root, name));
     for (const error of inspectTrackedFile(name, data)) {
       findings.push({ path: name, reason: error });
     }
   }
-  return { findings, legacyExposureSeen, inspectedCount: names.length };
+  return { findings, inspectedCount: names.length };
 }
 
 if (require.main === module) {
   try {
     const result = scanTrackedFiles();
-    if (result.legacyExposureSeen) {
-      console.warn("Known publicly exposed legacy private key remains tracked: issue #2 (rotation not completed).");
-    }
     for (const finding of result.findings) {
       console.error("Tracked secret check: " + finding.path + ": " + finding.reason);
     }
@@ -79,5 +66,5 @@ if (require.main === module) {
 }
 
 module.exports = {
-  inspectTrackedFile, gitBlobSha, scanTrackedFiles, LEGACY_EXPOSED_GIT_BLOB_SHA,
+  inspectTrackedFile, scanTrackedFiles,
 };
