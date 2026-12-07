@@ -1,12 +1,12 @@
 # Backend deployment — controlled release guide
 
-> **Note (2026-12-07):** the repository now runs on PostgreSQL 16 (PR #8) and sends email OTP over SMTP (PR #12). Sections below that still mention MongoDB (`MONGO_URI`, TTL indexes, `upmindProvisionLock` leases, `$replaceAll` phone audits) are historical and superseded by `docs/SECURITY-AND-RELEASE.md` and the PostgreSQL `npm run audit:sessions`, `audit:phones` and `audit:cutover`. Live host, deployed SHA and SMTP secrets remain owner items (TK-BE-002).
+> **Note (2026-12-07):** the repository now runs on PostgreSQL 16 (PR #8) and sends email OTP over SMTP (PR #12). Sections below that still mention MongoDB (`MONGO_URI`, TTL indexes, `upmindProvisionLock` leases, `$replaceAll` phone audits) are historical and superseded by `docs/SECURITY-AND-RELEASE.md` and the PostgreSQL `npm run audit:sessions`, `audit:phones` and `audit:cutover`. Live host and deployed SHA confirmed 2026-12-07 (see « LIVE deployment evidence — 2026-12-07 » below); SMTP secrets are set in Coolify (TK-BE-002).
 
 ## LIVE customer cutover gate — 2026-12-05
 
 ## Self-service session management API — 2026-12-06
 
-No database migration or new environment variable is needed; the endpoints use the existing PostgreSQL `sessions` table and existing verified Bearer JWT middleware. After the exact commit is deployed to the **confirmed LIVE Coolify service**, the API contract is:
+No database migration or new environment variable is needed; the endpoints use the existing PostgreSQL `sessions` table and existing verified Bearer token middleware. After the exact commit is deployed to the **confirmed LIVE Coolify service**, the API contract is:
 
 - `GET /user/sessions` — authenticated user only; returns up to 50 unexpired, non-revoked sessions sorted by `lastActivity`, with `id`, `createdAt`, `lastActivity`, `expiresAt`, sanitized `deviceInfo`, and `current`. IP addresses and refresh-token hashes are never returned.
 - `DELETE /user/sessions/:sessionId` — revokes a single active session only when it belongs to the caller. It rejects the current session with 409 (use `POST /auth/logout`) and returns the same 404 for foreign or missing sessions.
@@ -170,9 +170,34 @@ The enhanced `npm run audit:phones` canonicalizes supported stored strings **ins
 When the real MongoDB service and a read-only audited account are confirmed, first verify the MongoDB server version and connection, then run `npm run audit:phones`. Exit 0 requires **zero canonical collisions, zero invalid phone accounts and a full acceptable unique raw phone index**; exit 2 requires reconciliation; exit 1 means the audit failed. Confirm the schema's actual phone serialization and supported historical formats under a controlled test dataset because MongoDB expression behavior has not been integration-tested. Never create an index or rewrite +234 numbers automatically, and avoid putting private account data in CI artifacts.
 
 ## Environment-specific blockers
-- No validated production service mapping.
+- Production service mapping validated 2026-12-07 (see evidence below); DNS for backend.takatak.ca still missing (A backend → 209.145.49.63, zone Mochahost).
 - Key rotation coordinated across JWT verifiers is still outstanding.
 - No live database migration or customer identity cutover approved.
 - GitHub Actions workflow currently covers CI only; no verified remote deployment workflow exists.
 
 See `SECURITY-AND-RELEASE.md` and GitHub issue #2.
+
+## LIVE deployment evidence — 2026-12-07
+
+Confirmed by Taktak (Coolify API + live browser checks, 2026-12-07 ~07:31 EST / 12:31 UTC).
+
+- Coolify (v4.7.10) application `takatakbackend`, uuid `dusatulxzkdyjwiqxyk1ivxs` — project GROUPE TAKATAK, environment production, server vps2 (209.145.49.63), destination `coolify`, build pack `dockercompose`, compose file `/compose.yaml`, repository `takatakca/takatakbackend`, branch `main`, deployed commit `b71e5a0cace0cee9208e8407cf50b90d8aa9fa09`, auto-deploy ON.
+- PostgreSQL 16 service from `compose.yaml` (named volume `dusatulxzkdyjwiqxyk1ivxs_backend-pgdata`); schema auto-bootstrapped by the app (`db/001-initial.sql`, `takatak_backend.schema_version` = 1).
+- Environment variables set in Coolify (names only, values never printed or committed): `POSTGRES_PASSWORD` (generated), `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (fresh RSA-2048 pair generated outside Git, local files shredded), `JWT_KEY_ID` = `takatak-2026-12` (legacy `takatak-key` NOT reused), `ISSUER` = `https://backend.takatak.ca`, `CORS_ORIGINS` = `https://takatak.ca,https://www.takatak.ca,https://backend.takatak.ca`, `SOURCE_COMMIT` = deployed SHA above, `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` (agency Gmail SMTP, copied from the BesoinAvocat app password) and `SENDER_EMAIL`. `TWILIO_*`, `UPMIND_*` and `PASSWORD_ENCRYPT_SECRET` left unset (optional).
+- Deployments: 1st `4ymykrxgq03ihyyayngudoph` finished 12:22:10Z, 2nd `anxwllxm59lwa8bzdykqjbjl` finished 12:25:48Z (domain attached), 3rd `783d3shjq0kek0lqvphqxlpt` finished 12:29:24Z (sslip.io domain added). App status `running:healthy`. Container logs: `Release preflight passed` + `TAKATAK backend listening on port 3000`. Deployment logs: 0 lines containing `error` (248 lines, 1st deployment).
+- Domains on the `api` service: `https://backend.takatak.ca` and `https://dusatulxzkdyjwiqxyk1ivxs.209.145.49.63.sslip.io`.
+- Live verification (browser, 2026-12-07 12:31 UTC, no redirect, no certificate error), all HTTP 200 on the sslip.io URL:
+  - `GET /health/live` → `{"status":"ok"}`
+  - `GET /health/ready` → `{"status":"ready"}`
+  - `GET /health/version` → `{"revision":"b71e5a0cace0cee9208e8407cf50b90d8aa9fa09"}`
+  - `GET /auth/well-known/jwks.json` → exactly one key, `kty` RSA, `use` sig, `alg` RS256, `kid` `takatak-2026-12` (not the legacy kid); the live public modulus was compared against the legacy `keys/public.pem` and is different.
+- `scripts/verify-rotation.js` from the repository was NOT executed (cloned copy removed after an execution-risk notice); the four GETs above are the same checks it performs, run live in the browser, plus the modulus comparison done separately.
+- Main has since moved: PR #17 (GO-LIVE docs) merged 13:50:30Z, main is now `db3b1ad6` (docs only). The live deployment is still `b71e5a0`; the code is identical, and auto-deploy will pick up the new head.
+
+Still open after this deployment (not blocking the health proof):
+- DNS: `backend.takatak.ca` is NXDOMAIN (confirmed by the browser 07:26 EST). The `takatak.ca` zone lives at Mochahost (NS `ns1–ns4.mysecurecloudhost.com`, no wildcard); add `A backend → 209.145.49.63` there. Until then the canonical URL does not resolve; use the sslip.io URL.
+- Read-only PostgreSQL audits (`npm run audit:sessions`, `audit:phones`, `audit:cutover`) still need an authorized private runtime with database access; they cannot run from an agent sandbox (database port is not public).
+- Email OTP sign-in, refresh/logout and old-token rejection (401) not yet exercised against the live URL (controlled test identity required).
+- Step 7 of `docs/KEY-ROTATION.md` (PR removing `keys/private.pem`) only after the consumer inventory (step 1) and a green verification — verification is now green; inventory still open.
+- `docs/AGENT_HANDOFF.md` « Deployment: real status » section still says « No confirmed production deployment » and needs the same update.
+- TK-BE-007 (archive NDJSON/counters, reversible-password decision, 0→+234 rule) and TK-BE-010 (Auth project dependency) unchanged.
