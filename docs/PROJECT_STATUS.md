@@ -63,12 +63,12 @@ No matching legacy backend/frontend application was found in the inspected Cooli
 
 Signature: Codex — ChatGPT Work.
 
-_Last verified: 2026-10-29 (GitHub code and CI only; not a production release)_
+_Last verified: 2026-12-07 (GitHub code and CI only; main 100fcd1 CI success, run 47717252396, 114/114 locally; not a production release)_
 
 ## Repository and authority
 - Repository: https://github.com/takatakca/takatakbackend
 - Default publication branch: `main`; direct commits authorized in the project instructions.
-- Stack: Node.js 20+, Express 5, MongoDB/Mongoose, JWT RS256, Upmind, legacy Twilio/SendGrid OTP.
+- Stack: Node.js 22 (Dockerfile; `engines` >=20), Express 5, PostgreSQL 16 (self-hosted on Coolify; schema `takatak_backend`), JWT RS256, Upmind, legacy Twilio SMS and SMTP (Nodemailer, TLS only) OTP. Sections below dated before 2026-12 may still describe the earlier MongoDB/SendGrid design.
 - Architecture boundary: this is a **legacy service**, not the TAKATAK master identity/customer authority. Keep company-level and product entitlements separate; never use this code to create a second shared CRM.
 - Agent cooperation: `AGENTS.md`, `WORKLOG.md`, and active PRs remain authoritative. Do not duplicate PR #1.
 

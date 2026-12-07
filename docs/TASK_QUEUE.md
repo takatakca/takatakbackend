@@ -11,7 +11,7 @@ _Last review: 2026-11-07. Newest authoritative progress is in WORKLOG.md._
 
 | ID | Priority | Status | Work | Definition of done |
 | --- | --- | --- | --- | --- |
-| TK-BE-001 | P0 | blocked: external coordination | Rotate compromised RSA signing key (issue #2) | New secret not in Git; all verifiers migrated; old key rejected; verified token/logout/JWKS behavior |
+| TK-BE-001 | P0 | blocked: external coordination | Rotate compromised RSA signing key (issue #2); owner-held steps and agent follow-ups in `docs/KEY-ROTATION.md` (on branch claude/peaceful-allen-xelver, not yet on main) | New secret not in Git; all verifiers migrated; old key rejected; verified token/logout/JWKS behavior |
 | TK-BE-002 | P0 | blocked: production selection | Identify the actual production hosting service, settings and URL; verify deployed SHA | Service+branch verified, runtime config inspected without exposing secrets, deployment/health logs clean |
 | TK-BE-003 | P0 | default-OFF source gate tested; activation blocked | Reconcile PR #1 without shutting down legacy consumers; retire only with exact startup flag after migration | Exact candidate/main CI green; confirmed host and consumers migrated; coordinated key rotation; owner-authorized cutover and live auth smoke checks; signed release receipt |
 | TK-BE-004 | P1 | PostgreSQL audit hardened; real database read access pending | Run read-only `npm run audit:sessions` against the verified Coolify PostgreSQL schema | Confirm a valid ready btree for `sessions."expiresAt"`; legacy MongoDB TTL/index migration is superseded |
