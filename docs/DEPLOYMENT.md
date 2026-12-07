@@ -1,5 +1,7 @@
 # Backend deployment — controlled release guide
 
+> **Note (2026-12-07):** the repository now runs on PostgreSQL 16 (PR #8) and sends email OTP over SMTP (PR #12). Sections below that still mention MongoDB (`MONGO_URI`, TTL indexes, `upmindProvisionLock` leases, `$replaceAll` phone audits) are historical and superseded by `docs/SECURITY-AND-RELEASE.md` and the PostgreSQL `npm run audit:sessions`, `audit:phones` and `audit:cutover`. Live host, deployed SHA and SMTP secrets remain owner items (TK-BE-002).
+
 ## LIVE customer cutover gate — 2026-12-05
 
 ## Self-service session management API — 2026-12-06
@@ -62,7 +64,7 @@ Owner steps to finish the move and the rotation (#2), in order:
 2. Generate a new RSA 2048+ pair outside Git (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out new.pem` then `openssl pkey -in new.pem -pubout -out new.pub.pem`).
 3. On the host, set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` to those PEMs (base64 one-liners are easiest: `base64 -w0 new.pem`), a new `JWT_KEY_ID`, and unset `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH`. Delete the local `new*.pem` files afterwards.
 4. Run `npm run check:release` in that environment; it must pass (it rejects the exposed key).
-5. Redeploy. Existing tokens signed with the old key stop verifying, so users sign in again; sessions stay in MongoDB. Tell every JWT consumer to re-fetch `/auth/well-known/jwks.json`.
+5. Redeploy. Existing tokens signed with the old key stop verifying, so users sign in again; sessions stay in PostgreSQL. Tell every JWT consumer to re-fetch `/auth/well-known/jwks.json`.
 6. Check: `/health/ready` 200, sign-in by email OTP, `/auth/refresh` with cookies, logout, JWKS shows the new `kid`.
 7. Only then open a PR removing `keys/private.pem` from the tree (history is not rewritten; the old key stays compromised and must never be trusted again).
 
@@ -76,10 +78,10 @@ Possible platforms across GROUPE TAKATAK include MochaHost and Render. This repo
 Once the correct hosting account/workspace is confirmed:
 1. Identify service, linked repository, deployed branch, custom domain and auto-deploy setting.
 2. Record non-sensitive service ID, external URL and branch in this document.
-3. Validate required secret **presence**: `MONGO_URI`, `JWT_PRIVATE_KEY` + `JWT_PUBLIC_KEY` (or `PRIVATE_KEY_PATH` + `PUBLIC_KEY_PATH`), `ISSUER`, `JWT_KEY_ID`, `CORS_ORIGINS`, `UPMIND_KEY`, Twilio and SendGrid only where still used. Match the JWT header `kid` to active JWKS. Do not dump values.
-4. Confirm effective Node runtime >=20 and install command `npm ci`; production startup `npm start`.
+3. Validate required secret **presence**: `DATABASE_URL` (or `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`), `JWT_PRIVATE_KEY` + `JWT_PUBLIC_KEY` (or `PRIVATE_KEY_PATH` + `PUBLIC_KEY_PATH`), `ISSUER`, `JWT_KEY_ID`, `CORS_ORIGINS`, `UPMIND_KEY`, Twilio (SMS) and the SMTP set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SENDER_EMAIL` (email OTP; SendGrid is no longer used). Match the JWT header `kid` to active JWKS. Do not dump values.
+4. Confirm effective Node runtime 22 (Dockerfile; `engines` >=20) and install command `npm ci`; production startup `npm start`.
 5. Confirm storage of signing key outside Git. Coordinate security issue #2 before normal release.
-6. Inspect MongoDB indexes and migrate obsolete 7-day TTL index with an approved backup.
+6. Run the read-only PostgreSQL `npm run audit:sessions` (valid `sessions."expiresAt"` index) after a verified backup; the former MongoDB TTL-index step is superseded.
 7. Ensure `Backend CI` passes for exact release SHA, then deploy via the confirmed service's configured mechanism (avoid duplicate manual deploy if auto-deploy enabled).
 8. Verify actual runtime release SHA via provider deployment record. Inspect logs and confirm HTTP /health/live (200) and /health/ready (200).
 9. Smoke test authentication migration, failed JWT rejection, refresh/logout, own-account dashboard; never expose test credentials or customer data.
@@ -138,7 +140,7 @@ npm test
 npm start
 ```
 
-`/health/live` only indicates a process is running. `/health/ready` indicates MongoDB connectivity, **not** that upstream Twilio, Upmind, SendGrid or Auth migration are operational.
+`/health/live` only indicates a process is running. `/health/ready` indicates database connectivity, **not** that upstream Twilio, Upmind, the SMTP provider or Auth migration are operational.
 
 ## Rollback
 Find last known healthy *deployed* SHA in provider history and revert/redeploy using the deployment platform's supported safe procedure; do not force-push GitHub main. Verify MongoDB schema and TTL rollback compatibility, JWT verifier/key overlap and consumer migration before reverting authentication. Keep secrets outside Git.
