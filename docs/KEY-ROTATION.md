@@ -26,3 +26,14 @@ Status (2026-12-07): **not rotated.** `keys/private.pem` is still tracked on `ma
 ## What an agent can do afterwards (once the owner confirms steps 3 and 5)
 
 Run step 6 against the confirmed URL, and prepare the step 7 PR. Not before: removing the file earlier would break an unidentified live deployment that still falls back to the bundled public key.
+
+## Prepared change list for step 7 (do not apply before step 6 is green)
+
+Exact edits for the later PR, found by searching the tree on main 957f971:
+
+1. Delete `keys/private.pem`. Keep the `keys/private.pem` lines in `.gitignore` and `.dockerignore`.
+2. `scripts/check-tracked-secrets.js` (lines 10–11, 21, 55): drop the legacy path/blob pin so any tracked private key fails, and stop printing the "issue #2 rotation not completed" warning. Update `test/trackedSecrets.test.js` (the "original immutable blob" test) to expect a failure for `keys/private.pem` with any content.
+3. Keep `keys/public.pem` until the old public key is no longer needed as a **denylist**: `scripts/check-release-readiness.js` (lines 58–79) and `scripts/verify-rotation.js` compare against it to reject the exposed pair, and `test/signingKeys.test.js` (lines 69–70, 143) uses it. If the file is removed later, first replace those comparisons with a stored modulus fingerprint of the old public key (a public value, not a secret).
+4. `utils/signingKeys.js` (lines 8, 34–36): remove the bundled-public-key fallback so a missing `JWT_PUBLIC_KEY` fails closed (production readiness already requires it); update `test/signingKeys.test.js` line 68–70 accordingly. Do this only after every consumer from step 1 verifies through the JWKS.
+5. Docs: close the rotation items in `docs/DEPLOYMENT.md` (step 7), `docs/FINALIZATION.md` (B2/B3), `docs/TASK_QUEUE.md` (TK-BE-001/023), `docs/PROJECT_STATUS.md`, and record the evidence from step 6 in `docs/DEPLOYMENT.md`.
+6. Git history still contains the old private key; rewriting history is a separate owner decision and does not make the key safe.
