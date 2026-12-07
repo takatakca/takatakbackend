@@ -29,4 +29,4 @@ It checks `/health/live`, `/health/ready`, `/health/version` (SHA equals main) a
 - Open the PR removing `keys/private.pem` using the change list in `docs/KEY-ROTATION.md` (step 7).
 
 ## 5. Rollback
-Redeploy the last healthy SHA from the Coolify deployment history (never force-push main). Reverting the key pair invalidates tokens issued under the new one; sessions live in PostgreSQL and refresh tokens do not depend on the key, so clients recover by refreshing.
+Redeploy the last healthy SHA from the Coolify deployment history (never force-push main). Never restore the compromised legacy signing key or reuse its kid. Roll back only to a compatible revision using the new trusted key pair; if no safe compatible revision exists, stop traffic and coordinate recovery with the owner. Preserve PostgreSQL data and verify backup compatibility before any restore.
