@@ -2,7 +2,7 @@
 
 - Source task TK-BE-026 (Clerk parity session inventory/revocation) is complete in code and exact-SHA CI #308 succeeded at `2844d43936403505a5c6b867a1dbf305e6b02fb7`. WORKLOG marks this source task done. This does not imply LIVE deployment or customer UI integration.
 - Competitor review: `docs/COMPETITIVE-REVIEW.md` documents Clerk and the implemented session-control parity. Remaining gaps: passkeys/WebAuthn, adaptive MFA, enterprise SAML/OIDC/SCIM, structured security audit logs and device-risk controls; these belong in canonical TAKATAK Auth where appropriate.
-- LIVE remains unverified and blocked by owner-controlled Coolify service selection, verified PostgreSQL backup/archive reconciliation, compromised RSA key rotation and JWT-consumer migration, central Auth cutover, SMTP-only configuration verification, and live SHA/health/customer-session evidence. No production deployment, import, key change, external send or purchase was performed.
+- LIVE backend host/SHA/health verified 2026-12-07: Coolify `takatakbackend`, `backend.takatak.ca` (DNS A created), true `d267e29` code live, `/health/*` green on both hosts; key rotation done (new pair `takatak-2026-12`, JWKS serves only the new kid). Still blocked: verified PostgreSQL backup/archive reconciliation, JWT-consumer migration, central Auth cutover, SMTP-only configuration verification, and live customer-session evidence. No production import, external send or purchase was performed.
 - PostgreSQL 16 on Coolify remains the only approved database target. Do not reactivate MongoDB/Render instructions or claim 100% completion from CI.
 
 — Taktak
@@ -49,7 +49,7 @@ The relational schema preserves account identifiers and session owners. Conditio
 - Signing keys load from `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` (host secret store; plain, `\n`-escaped or base64 PEM) through `utils/signingKeys.js`, used by session issue, refresh, auth middleware and JWKS. `PRIVATE_KEY_PATH` / `PUBLIC_KEY_PATH` remain as fallbacks, so existing hosts are unaffected. `npm run check:release` accepts either form and still rejects the exposed key.
 - `cookie-parser` is installed and mounted in `index.js`; refresh through the real app works from cookies alone, with no bearer token.
 - Re-verified on current main, already done by earlier work: SHA-256 refresh hashing with bcrypt fallback, `/auth/refresh` outside `authMiddleware`, `+1` normalization for 10-digit numbers, Upmind linking only on exact email + brand.
-- Local Node 22: 99/99 tests. `keys/private.pem` is still tracked and still compromised; rotation (#2) and host confirmation remain owner actions (see DEPLOYMENT.md 2026-12-01 steps).
+- Local Node 22: 99/99 tests. PR #20 (2026-12-07) removes `keys/private.pem` from the tree (CI green; merge pending a live-session test + consumer inventory); the old key stays compromised in Git history. Host confirmed: `backend.takatak.ca`, `d267e29` live.
 
 Signature: Claude Code.
 
@@ -112,7 +112,7 @@ _Last verified: 2026-12-07 (GitHub code and CI only; main 100fcd1 CI success, ru
 
 ## Tracked-secret CI prevention gate (2026-10-15)
 - New `scripts/check-tracked-secrets.js` uses the Git index to check tracked files before `npm ci` in GitHub Actions. It blocks tracked `.env` credentials, private-key PEM headers, `.p12/.pfx` key containers and recognizable live token strings, without printing token material. `test/trackedSecrets.test.js` verifies these boundaries.
-- The **already exposed** `keys/private.pem` is temporarily pinned to its existing Git blob SHA and produces a warning, not a false claim of remediation. Any replacement at that path is rejected. Rotation of the old key remains the critical coordinated issue #2; do not commit replacement private material.
+- PR #20 (2026-12-07) removed the blob pin: **any** file tracked at `keys/private.pem` now fails the build, and the file itself is removed from the tree by that PR. Rotation is complete (new pair `takatak-2026-12` live); the old key in Git history stays compromised forever. Do not commit replacement private material.
 - The check is a targeted prevention layer, not a complete replacement for GitHub secret scanning or a substitute for rotating all previously exposed credentials.
 
 ## Upmind billing completeness and dashboard truthfulness (2026-10-15)
@@ -150,10 +150,10 @@ _Last verified: 2026-12-07 (GitHub code and CI only; main 100fcd1 CI success, ru
 - No real MongoDB audit or index change was run. A successful code check does not establish the actual live MongoDB version, the absence of duplicates, ownership of historical +234 values, live provider keys or deployment.
 
 ## Not complete
-- **Critical**: previously committed `keys/private.pem` in a public repository. Issue #2: https://github.com/takatakca/takatakbackend/issues/2. Rotation requires coordinated deployment/consumer migration.
+- **Critical**: previously committed `keys/private.pem` in a public repository (history still holds it; never trust it again). Issue #2: https://github.com/takatakca/takatakbackend/issues/2. Rotation to the new pair is done (2026-12-07, PR #20 removes the file from the tree); consumer migration verification remains open.
 - **Migration**: legacy auth endpoints continue to serve register/login/OTP until owner-approved PR #1: https://github.com/takatakca/takatakbackend/pull/1. Do not merge solely to achieve a "100%" mark.
 - **Database**: production legacy `createdAt` TTL index may still delete sessions after 7 days. New read-only `npm run audit:sessions` identifies the required index changes; live production inspection/migration remains blocked until verified database access.
-- **Production**: no confirmed service/workspace, environment secrets, running release SHA or health-check evidence recorded. CI is **not deployment**.
+- **Production**: backend service confirmed (Coolify `takatakbackend`, `backend.takatak.ca`, `d267e29` live, health verified); customer-session evidence and provider cutover still unproven. CI is **not deployment**.
 - **Architecture**: tenant-scoped identity claims, entitlements and canonical TAKATAK auth must be integrated with the designated platform, rather than added ad hoc to MongoDB.
 
 ## Verification

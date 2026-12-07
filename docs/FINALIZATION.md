@@ -17,8 +17,8 @@ _Verified against `main` 9f5db43, 2823ceb and, after PR #10, bc837e2 on 2026-12-
 ## B. Needs the owner (no code can close these)
 
 1. **TK-BE-002 / TK-BE-008** — confirm the Coolify service, URL and branch; record the live SHA. Then capture `/health/live`, `/health/ready`, `/health/version` and a real customer OTP → dashboard → refresh → logout receipt. (The agent session's network cannot reach the host, so nothing is verified live.)
-2. **TK-BE-001 / TK-BE-023** — generate a new RSA pair outside Git, set it as `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` with a new `JWT_KEY_ID` on the host, redeploy, tell JWT consumers to re-fetch JWKS (steps in `docs/DEPLOYMENT.md`).
-3. **After 2** — one PR removing `keys/private.pem` from the tree. The old key stays compromised; never trust it again. Do not remove it earlier.
+2. **TK-BE-001 / TK-BE-023** — generate a new RSA pair outside Git, set it as `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` with a new `JWT_KEY_ID` on the host, redeploy, tell JWT consumers to re-fetch JWKS (steps in `docs/DEPLOYMENT.md`). Done 2026-12-07: new pair live on Coolify (kid `takatak-2026-12`), `d267e29` deployed at `backend.takatak.ca`, JWKS serves only the new kid; consumer re-fetch verification still open (inventory).
+3. **After 2** — done 2026-12-07: PR #20 removes `keys/private.pem` from the tree (CI green, `test` success). The old key stays compromised; never trust it again. Merge waits for a live-session refresh/logout test and the consumer inventory.
 4. **TK-BE-003** — activate `TAKATAK_LEGACY_AUTH_RETIRED=true` only after consumers are migrated and the owner approves.
 5. **Issue #7** — authorised PostgreSQL backup, original archives, and reconciliation of account/session ownership before routing traffic; then run `audit:cutover`, `audit:sessions`, `audit:phones` read-only on the authorised target.
 6. **Providers** — real Upmind tenant (TK-BE-006/017/019), Twilio, SendGrid/SMTP contracts verified with consented test users.
