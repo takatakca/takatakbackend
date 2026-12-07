@@ -1,0 +1,41 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { generateKeyPairSync, createPublicKey } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const { verifyRotation } = require("../scripts/verify-rotation");
+
+const legacyN = createPublicKey(fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8")).export({ format: "jwk" }).n;
+const jwkOf = (publicKey, kid) => ({ ...publicKey.export({ format: "jwk" }), kid, alg: "RS256", use: "sig" });
+const fakeFetch = (routes) => async (url) => {
+  const r = routes[new URL(url).pathname];
+  return { status: r ? r.status : 404, json: async () => r && r.body };
+};
+const ok = (body) => ({ status: 200, body });
+
+test("passes for a new key, new kid and matching revision", async () => {
+  const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const results = await verifyRotation({
+    baseUrl: "https://api.example.test", expectedSha: "abc123", expectedKid: "takatak-2026-12", legacyN,
+    fetchImpl: fakeFetch({
+      "/health/live": ok({}), "/health/ready": ok({}), "/health/version": ok({ revision: "abc123" }),
+      "/auth/well-known/jwks.json": ok({ keys: [jwkOf(publicKey, "takatak-2026-12")] }),
+    }),
+  });
+  assert.deepEqual(results.filter((r) => !r.ok), []);
+});
+
+test("fails when the legacy key or kid is still served and the SHA differs", async () => {
+  const legacy = createPublicKey(fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8"));
+  const results = await verifyRotation({
+    baseUrl: "https://api.example.test", expectedSha: "abc123", legacyN,
+    fetchImpl: fakeFetch({
+      "/health/live": ok({}), "/health/ready": ok({}), "/health/version": ok({ revision: "other" }),
+      "/auth/well-known/jwks.json": ok({ keys: [jwkOf(legacy, "takatak-key")] }),
+    }),
+  });
+  const failed = results.filter((r) => !r.ok).map((r) => r.name);
+  assert.equal(failed.length, 3);
+  assert.ok(results.every((r) => !String(r.detail).includes(legacyN)));
+});
