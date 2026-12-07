@@ -1,6 +1,6 @@
 # Signing-key rotation plan (issue #2)
 
-Status (2026-12-07): **not rotated.** `keys/private.pem` is still tracked on `main`; treat the key as compromised. Issue #2 shows state `closed` (reason `not_planned`, closed by `takatakca` on 2026-11-29) but nothing in the repository or the CI guard shows a rotation; closing the issue did not remove the risk. The owner decides whether to reopen it. No key material appears in this document or must ever appear in Git, logs, PRs or chat.
+Status (2026-12-07): **rotation deployed; key file removed from the tree by this PR.** The new RSA-2048 pair (kid `takatak-2026-12`) is live in the Coolify environment variables since 2026-12-07 and the JWKS serves only the new `kid`; `keys/private.pem` is deleted by this PR (owner approval 'oui à tous', 2026-12-07 17:02 EST). Git history still holds the old key: it stays compromised forever; history rewriting is a separate owner decision. Issue #2 shows state `closed` (reason `not_planned`, closed by `takatakca` on 2026-11-29) but nothing in the repository or the CI guard shows a rotation; closing the issue did not remove the risk. The owner decides whether to reopen it. No key material appears in this document or must ever appear in Git, logs, PRs or chat.
 
 ## How the backend uses the key (verified in source)
 

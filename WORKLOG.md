@@ -1,5 +1,6 @@
 # Work log
 
+- 2026-12-07 | Taktak | takatak/remove-legacy-private-key → PR #20 | PR opened (step-7 key removal; owner 'oui à tous' 2026-12-07 17:02 EST) | Deletes keys/private.pem from the tree; check-tracked-secrets now forbids any file at that path; keys/public.pem kept as denylist; signingKeys bundled-public fallback untouched (consumer inventory still open) | merge only after step-6 verification green on the d267e29 redeploy; verify CI
 - 2026-12-07 | Claude Code | claude/peaceful-allen-xelver → PR #19 | PR #19 (awaiting owner approval) (117/117 tests), live proofs unverifiable from agent | Main db3b1ad: PR #17 merged, PR #18 (takatakca, evidence) open, CI success, reviewed read-only: consistent with repo, operator receipt not an independent check. Live GET of the sslip.io URL and backend.takatak.ca from the agent: no DNS / proxy 403, not bypassed. Added report-only nigerianRuleSimulation to check:archive (+test); rule not applied | owner: NDJSON counts, confirm clients Nigerian, DNS A backend, controlled OTP/refresh/logout test, merge #18
 - 2026-12-07 | Taktak | PR #18 | evidence handoff updated; CI pending | CI #340 and initial #341 SUCCESS; distinguish operator receipts from independent verification, PostgreSQL audits and SMTP delivery outstanding | verify updated PR CI; owner retains all live changes
 
