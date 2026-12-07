@@ -66,11 +66,11 @@ Owner steps to finish the move and the rotation (#2), in order:
 4. Run `npm run check:release` in that environment; it must pass (it rejects the exposed key).
 5. Redeploy. Existing tokens signed with the old key stop verifying, so users sign in again; sessions stay in PostgreSQL. Tell every JWT consumer to re-fetch `/auth/well-known/jwks.json`.
 6. Check: `/health/ready` 200, sign-in by email OTP, `/auth/refresh` with cookies, logout, JWKS shows the new `kid`.
-7. Only then open a PR removing `keys/private.pem` from the tree (history is not rewritten; the old key stays compromised and must never be trusted again).
+7. Done 2026-12-07: PR #20 removes `keys/private.pem` from the tree (history is not rewritten; the old key stays compromised and must never be trusted again). CI is green on the PR (`test` completed/success); the merge waits for a live-session refresh/logout test and the consumer inventory.
 
 Rollback: restore the previous variables and redeploy the recorded revision.
 
-_Status: NOT verified as deployed; do not equate GitHub push/CI with production._
+_Status 2026-12-07: verified as deployed — the true `d267e29` code is live at `backend.takatak.ca` (Coolify `git_commit_sha` confirmed via API, health 6/6). Do not equate GitHub push/CI with production._
 
 ## Discover real destination first
 Possible platforms across GROUPE TAKATAK include MochaHost and Render. This repository alone does **not** prove which service currently runs the legacy backend. Prior inspection found one Render workspace named **My Workspace** (workspace ID withheld in documentation), but accessing its services requires explicit workspace selection in the connected Render tool. Do not select it by assumption.
@@ -127,11 +127,11 @@ The JWKS endpoint now rereads the configured `PUBLIC_KEY_PATH` on each request a
 
 ## CI tracked-secret prevention
 
-The `Backend CI` workflow executes `node scripts/check-tracked-secrets.js` before `npm ci`. New tracked `.env` files, private-key PEM headers, key containers and recognizable live tokens fail the build; detected values are not printed. The historically exposed `keys/private.pem` is recognized only at its exact old blob SHA and triggers a warning tied to issue #2, **not a successful rotation**. A new key must be installed through external host secrets, never by replacing that repository file. Review GitHub secret scanning and run the coordinated rotation checklist before any production release.
+The `Backend CI` workflow executes `node scripts/check-tracked-secrets.js` before `npm ci`. New tracked `.env` files, private-key PEM headers, key containers and recognizable live tokens fail the build; detected values are not printed. Since PR #20 (2026-12-07) the guard no longer pins the old blob: **any** file tracked at `keys/private.pem` fails the build, and the PR removes the file from the tree. The rotation itself is complete (new pair `takatak-2026-12` live, JWKS serves only the new kid); the old blob in Git history stays compromised forever and history is not rewritten. Backend CI on PR #20 is green (`test` completed/success, run 47931310649). A new key must be installed through external host secrets, never by replacing that repository file. Review GitHub secret scanning and run the coordinated rotation checklist before any production release.
 
 ## Mandatory offline release preflight
 
-Before initiating a deployment on a **verified** production service, run `NODE_ENV=production npm run check:release` in its real configured environment. The check verifies required variable presence, key-pair matching and non-use of the publicly exposed bundled signing key. It does not display credentials or contact remote services. A green result does **not** validate MongoDB availability, tenant authorizations or deployment. Do not fake values to make it pass; fix production secret configuration first. The legacy RSA key remains exposed until coordinated replacement (issue #2).
+Before initiating a deployment on a **verified** production service, run `NODE_ENV=production npm run check:release` in its real configured environment. The check verifies required variable presence, key-pair matching and non-use of the publicly exposed bundled signing key. It does not display credentials or contact remote services. A green result does **not** validate MongoDB availability, tenant authorizations or deployment. Do not fake values to make it pass; fix production secret configuration first. The legacy RSA key remains exposed in Git history (issue #2); rotation to the new pair is complete (2026-12-07), but never trust the old key again.
 
 ## Minimal commands (run in verified environment only)
 ```bash
@@ -170,8 +170,8 @@ The enhanced `npm run audit:phones` canonicalizes supported stored strings **ins
 When the real MongoDB service and a read-only audited account are confirmed, first verify the MongoDB server version and connection, then run `npm run audit:phones`. Exit 0 requires **zero canonical collisions, zero invalid phone accounts and a full acceptable unique raw phone index**; exit 2 requires reconciliation; exit 1 means the audit failed. Confirm the schema's actual phone serialization and supported historical formats under a controlled test dataset because MongoDB expression behavior has not been integration-tested. Never create an index or rewrite +234 numbers automatically, and avoid putting private account data in CI artifacts.
 
 ## Environment-specific blockers
-- Production service mapping validated 2026-12-07 (see evidence below); DNS for backend.takatak.ca still missing (A backend → 209.145.49.63, zone Mochahost).
-- Key rotation coordinated across JWT verifiers is still outstanding.
+- Production service mapping validated 2026-12-07 (see evidence below); DNS created 2026-12-07 (`A backend → 209.145.49.63`, Mochahost zone, verified by DoH, TTL 14400).
+- Key rotation done 2026-12-07 (new pair live, old key rejected); JWT-consumer re-fetch verification still outstanding (inventory open).
 - No live database migration or customer identity cutover approved.
 - GitHub Actions workflow currently covers CI only; no verified remote deployment workflow exists.
 
@@ -194,10 +194,12 @@ Confirmed by Taktak (Coolify API + live browser checks, 2026-12-07 ~07:31 EST / 
 - `scripts/verify-rotation.js` from the repository was NOT executed (cloned copy removed after an execution-risk notice); the four GETs above are the same checks it performs, run live in the browser, plus the modulus comparison done separately.
 - Main has since moved: PR #17 (GO-LIVE docs) merged 13:50:30Z, main is now `db3b1ad6` (docs only). The live deployment is still `b71e5a0`; the code is identical, and auto-deploy will pick up the new head.
 
+**Update 2026-12-07 17:28 EST — true `d267e29` code live:** the Git Source Commit SHA was set to `d267e29` (the earlier redeploy had rebuilt `b71e5a0` while `/health/version` only showed the `SOURCE_COMMIT` label) and redeployed (`hhximtr3fss8xjsn6e8u4sjh`, Success in 1m06s). Coolify API now reports `git_commit_sha` `d267e291fcfc13f44df9f0be002b4dea8c994a98`, status `running:healthy`. Health verified independently on both hosts (sslip.io and `backend.takatak.ca`): `/health/live` ok, `/health/ready` ready, `/health/version` revision `d267e29`. The step-6 automated checks are green on this deployment: JWKS serves exactly one RS256 key, kid `takatak-2026-12`, modulus different from the legacy `keys/public.pem`.
+
 Still open after this deployment (not blocking the health proof):
-- DNS: `backend.takatak.ca` is NXDOMAIN (confirmed by the browser 07:26 EST). The `takatak.ca` zone lives at Mochahost (NS `ns1–ns4.mysecurecloudhost.com`, no wildcard); add `A backend → 209.145.49.63` there. Until then the canonical URL does not resolve; use the sslip.io URL.
+- DNS: done 2026-12-07 — `A backend → 209.145.49.63` created in the Mochahost `takatak.ca` zone (67→68 records), verified by DoH (TTL 14400) and by live health checks on `backend.takatak.ca`.
 - Read-only PostgreSQL audits (`npm run audit:sessions`, `audit:phones`, `audit:cutover`) still need an authorized private runtime with database access; they cannot run from an agent sandbox (database port is not public).
-- Email OTP sign-in, refresh/logout and old-token rejection (401) not yet exercised against the live URL (controlled test identity required).
-- Step 7 of `docs/KEY-ROTATION.md` (PR removing `keys/private.pem`) only after the consumer inventory (step 1) and a green verification — verification is now green; inventory still open.
+- Old-token rejection (401) verified 2026-12-07 (logout/refresh with forged or missing tokens → 401). Email OTP sign-in and a live-session refresh/logout test still need a controlled test identity.
+- Step 7 of `docs/KEY-ROTATION.md`: PR #20 (2026-12-07) removes `keys/private.pem`; CI green; merge waits for the live-session refresh/logout test and the consumer inventory (step 1).
 - `docs/AGENT_HANDOFF.md` « Deployment: real status » section still says « No confirmed production deployment » and needs the same update.
 - TK-BE-007 (archive NDJSON/counters, reversible-password decision, 0→+234 rule) and TK-BE-010 (Auth project dependency) unchanged.
