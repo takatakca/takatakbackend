@@ -68,6 +68,7 @@ jobs:
           node --check models/relational.js
           node --check models/Session.js
           node --check scripts/import-archive.js
+          node --check scripts/verify-rotation.js
           node --check integration/postgres-session.js
       - run: npm test
       - name: Verify the customer session against PostgreSQL
