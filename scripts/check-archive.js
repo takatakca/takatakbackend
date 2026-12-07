@@ -42,7 +42,7 @@ async function checkArchive(usersFile, sessionsFile) {
     entry.count++;
     if (entry.lines.length < MAX_LINES_LISTED) entry.lines.push(line);
   };
-  const ids = new Set(), emails = new Map(), phones = new Map();
+  const ids = new Set(), emails = new Map(), phones = new Map(), zeroPrefixed = [];
   let users = 0, verified = 0, withReversiblePassword = 0;
 
   for await (const { number, row } of ndjson(usersFile)) {
@@ -58,7 +58,10 @@ async function checkArchive(usersFile, sessionsFile) {
     else if (emails.has(email)) note("duplicate_email", number);
     else emails.set(email, number);
     const { phone, reason } = classifyPhone(row.phone);
-    if (reason) note("phone_" + reason, number);
+    if (reason) {
+      note("phone_" + reason, number);
+      if (reason === "national_0_prefixed") zeroPrefixed.push(String(row.phone).replace(/\D/g, ""));
+    }
     else if (phones.has(phone)) note("duplicate_phone_after_normalisation", number);
     else phones.set(phone, number);
   }
@@ -70,10 +73,33 @@ async function checkArchive(usersFile, sessionsFile) {
     if (!ids.has(String(row.userId))) note("session_without_owner", number);
   }
 
+  // Information only, never used by the import: what the proposed 0 -> +234 rule WOULD do.
+  // The rule stays disabled until the owner confirms the clients are Nigerian numbers.
+  const candidates = new Map();
+  let shapeInvalid = 0;
+  for (const digits of zeroPrefixed) {
+    if (!/^0[789]\d{9}$/.test(digits)) { shapeInvalid++; continue; }
+    const e164 = "+234" + digits.slice(1);
+    candidates.set(e164, (candidates.get(e164) || 0) + 1);
+  }
+  let collidingWithExisting = 0, collidingAmongThemselves = 0;
+  for (const [e164, n] of candidates) {
+    if (phones.has(e164)) collidingWithExisting += n;
+    else if (n > 1) collidingAmongThemselves += n;
+  }
+  const nigerianRuleSimulation = {
+    zeroPrefixedNumbers: zeroPrefixed.length,
+    wouldBecomeValid234: zeroPrefixed.length - shapeInvalid - collidingWithExisting - collidingAmongThemselves,
+    stillInvalidAfterRule: shapeInvalid,
+    wouldCollide: collidingWithExisting + collidingAmongThemselves,
+    applied: false,
+  };
+
   const blocking = Object.keys(issues).length > 0;
   return {
     users, verifiedUsers: verified, sessions,
     usersWithReversiblePassword: withReversiblePassword,
+    nigerianRuleSimulation,
     issues, importWouldSucceed: users > 0 && !blocking,
     nextAction: blocking
       ? "Do not import. Owner decides each issue category (see docs/FINALIZATION.md, TK-BE-007), then correct the archive copy and re-run."

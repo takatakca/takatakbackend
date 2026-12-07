@@ -60,3 +60,19 @@ test("an empty user file cannot be reported as importable", async t => {
   const [u, s] = archive(t, []);
   assert.equal((await checkArchive(u, s)).importWouldSucceed, false);
 });
+
+test("the 0 -> +234 rule is only simulated, never applied, and never lists values", async t => {
+  const [u, s] = archive(t, [
+    user(1),
+    user(2, { phone: "08035551212" }),               // would become +2348035551212
+    user(3, { phone: "0803 555 1212" }),             // same number again: collides
+    user(4, { phone: "0123456" }),                   // wrong shape for the rule
+    user(5, { phone: "+2348055550000" }),            // already valid, collides with user 6 candidate
+    user(6, { phone: "08055550000" }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.deepEqual(report.nigerianRuleSimulation,
+    { zeroPrefixedNumbers: 4, wouldBecomeValid234: 0, stillInvalidAfterRule: 1, wouldCollide: 3, applied: false });
+  assert.equal(report.importWouldSucceed, false);
+  assert.ok(!JSON.stringify(report).includes("2348035551212"));
+});
