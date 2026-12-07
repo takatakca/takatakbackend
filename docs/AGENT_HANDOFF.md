@@ -1,3 +1,14 @@
+## 2026-12-07 — GO-LIVE evidence checkpoint (Taktak)
+
+- PR #17 merged; exact main db3b1ad68e07dd2560a1ca1437e7915deda6bbe6, CI #340 SUCCESS (47834979866). PR #18 initial head 3156b86e, CI #341 SUCCESS (47841478724).
+- The deployment operator reported Coolify production on VPS2, runtime b71e5a0, three health endpoints HTTP 200 and JWKS with one new RS256 key at 12:31 UTC. See DEPLOYMENT.md evidence section. This is an operator receipt, not an independent live check in this session; it supersedes earlier unknown-host notes below.
+- PostgreSQL readiness and SMTP configuration are reported, not proof of archive reconciliation or actual mail delivery. Pending: authorized private read-only audits, backup/archive reconciliation, controlled OTP/refresh/logout receipt, consumer inventory and DNS/public URL confirmation. Never restore the compromised key.
+- Owner retains Coolify, DNS/URL, JWT secrets, backup, SMTP and deployment authorization. No changes to these or external sends in this pass. Next: verify CI of this documentation update and review remaining live receipts.
+
+— Taktak
+
+---
+
 ## 2026-12-06 — Finalisation checkpoint (Taktak)
 
 - Read current AGENTS.md, WORKLOG.md, open PR search (zero), PROJECT_STATUS.md, TASK_QUEUE.md, DEPLOYMENT.md, DECISIONS.md, README.md, COMPETITIVE-REVIEW.md, issue #7 and the dedicated Google Drive handoff. Current Drive decision remains PostgreSQL 16 self-hosted on Coolify; historical Render/MongoDB instructions are superseded.
