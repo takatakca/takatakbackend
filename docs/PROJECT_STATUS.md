@@ -1,3 +1,15 @@
+## 2026-12-08 current checkpoint
+
+- `main` `8e3614626d847e720c0c62a0ae9291486c0f844c`; Backend CI #354 (`47986879495`) success.
+- SMTP OTP uses Nodemailer with TLS; SendGrid SDK absent from package.json. Coolify SMTP variables are reported in operator notes but real delivery not independently verified.
+- Operator-reported live SHA `26f4e85` and health/JWKS checks are in merged PR #21. Current session cannot access public health URLs or Coolify control plane to independently repeat them.
+- PR #22 scan found no backend JWKS consumer in three named TAKATAK repos; other external consumers remain owner-confirmation.
+- PostgreSQL read-only audits, archive reconciliation, real customer session and SMTP delivery evidence remain open.
+
+— Taktak
+
+---
+
 ## Finalisation checkpoint — 2026-12-06
 
 - Source task TK-BE-026 (Clerk parity session inventory/revocation) is complete in code and exact-SHA CI #308 succeeded at `2844d43936403505a5c6b867a1dbf305e6b02fb7`. WORKLOG marks this source task done. This does not imply LIVE deployment or customer UI integration.

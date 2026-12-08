@@ -1,3 +1,16 @@
+## 2026-12-08 — latest continuation checkpoint (Taktak)
+
+- Source of truth reread: current `main` is `8e3614626d847e720c0c62a0ae9291486c0f844c` (merge PR #22); exact commit Backend CI #354 / run `47986879495` completed-success. PR #21 is now merged (merge commit `7694fcf`); PR #22 contains docs/handoff alignment and an in-repo scan of three TAKATAK repositories.
+- SMTP source: `utils/sendOtpToEmail.js` uses Nodemailer `createTransport().sendMail()`, TLS 1.2+, certificate validation, STARTTLS on 587/2525 or implicit TLS on 465, and fails closed if SMTP env is missing. `package.json` no longer lists `@sendgrid/mail`; `compose.yaml` maps `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SENDER_EMAIL`; `test/startup.test.js` asserts email OTP fails closed without SMTP config. This proves source/config wiring only. The existing WORKLOG/DEPLOYMENT operator notes say Gmail SMTP variables were entered in Coolify, but credentials are not readable here and no real SMTP delivery was attempted; treat live delivery as **reported, not independently verified**.
+- Production: PR #21 records operator receipt that Coolify app `takatakbackend` on VPS2 (209.145.49.63), domain `https://backend.takatak.ca`, deployed SHA `26f4e8565f3048ad1c74eaa22baca783fe76d5c0`, three health routes 200, DNS A, JWKS new key and rotation checks. In this session, public GETs to `/health/live`, `/health/ready`, `/health/version`, and JWKS are inaccessible via the web tool; no Coolify API/control-plane connector is available. Therefore operator evidence remains documented, not independently re-run now.
+- JWKS inventory: docs/KEY-ROTATION.md records a read-only scan of `takatak`, `takatak-v1`, `TAKATAK-APP`; none uses this backend JWKS. Auth project, partner APIs, KnowledgeAI, LIVEID-TAKATAK, TAKATAK-Intelligence-OS and any non-code consumers remain unscanned / owner confirmation required. Do not remove the bundled public-key fallback until the complete external list is confirmed.
+- PostgreSQL audits (`audit:sessions`, `audit:phones`, `audit:cutover`), backup/archive reconciliation, controlled real OTP→dashboard→refresh→logout, SMTP send receipt and full external JWKS consumer list remain open. No production DB write/import, mail send, provider mutation or deployment was performed in this session. RSA rotation and archive import remain documented owner responsibilities.
+- Email requested by owner (`TERMINÉ — TakatakBackend`) was **not sent**: no SMTP credentials/transport are available to this session; Gmail API is not an acceptable substitute under SMTP-only rule. Do not claim sent.
+
+— Taktak
+
+---
+
 ## 2026-12-07 — GO-LIVE evidence checkpoint (Taktak)
 
 - PR #17 merged; exact main db3b1ad68e07dd2560a1ca1437e7915deda6bbe6, CI #340 SUCCESS (47834979866). PR #18 initial head 3156b86e, CI #341 SUCCESS (47841478724).
