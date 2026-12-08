@@ -1,3 +1,15 @@
+## 2026-12-08 checkpoint — source and CI current; LIVE proof still incomplete
+
+- Current `main`: `8e3614626d847e720c0c62a0ae9291486c0f844c` (PR #22 merge); Backend CI #354 `47986879495` completed-success.
+- PR #12 SMTP OTP is merged. Nodemailer TLS implementation is present; `@sendgrid/mail` removed from dependencies; Compose maps the five SMTP variables and startup test fails closed without `SMTP_HOST`. This is source-level verification, not a real SMTP delivery receipt. Coolify Gmail SMTP configuration is recorded as an operator report only.
+- PR #21 live deployment receipt is merged into main: Coolify VPS2, `backend.takatak.ca`, runtime SHA `26f4e8565f3048ad1c74eaa22baca783fe76d5c0`, `/health/live`, `/health/ready`, `/health/version` 200 and `verify-rotation.js` 7/7 per operator. A fresh independent web probe from this session could not access these routes; no Coolify control-plane connector was available. Preserve the distinction.
+- PR #22 records JWKS code scan of `takatak`, `takatak-v1`, `TAKATAK-APP`: no backend JWKS consumer found. Auth project, partners and non-code consumers remain owner confirmation.
+- Still open: live SMTP send receipt; read-only PostgreSQL audits and backup/archive reconciliation; controlled live customer OTP/dashboard/refresh/logout; complete JWKS consumer list; TK-BE-007 owner decisions; canonical Auth contract. No live DB write/import or outbound message was performed.
+
+— Taktak
+
+---
+
 # Finalisation list — TAKATAK backend
 
 Single list of what remains before the backend can be called finished. Details stay in `docs/TASK_QUEUE.md`; evidence in `WORKLOG.md`. Green CI means the code checks passed, **not** that production is deployed.
