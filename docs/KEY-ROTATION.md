@@ -54,3 +54,15 @@ Verified by search of this repository only. Names and paths, no key material.
 **Open (owner / other repositories):** any service outside this repository that verifies TAKATAK access tokens (frontend, Auth project, partner APIs) must be listed by the owner and confirmed to use the JWKS URL, not a copied public key. The bundled public-key fallback in `utils/signingKeys.js` stays until that list is confirmed. This agent can only see `takatakca/takatakbackend`.
 
 **Test evidence (agent, 2026-12-07):** register, verify email, dashboard, refresh and sign-out pass against a throwaway loopback PostgreSQL 16 (`npm run test:postgres`, 1/1), plus 117/117 unit tests. This is not a test of the live host.
+
+## Consumer inventory, other TAKATAK repositories (2026-12-08, read-only scan)
+
+Scan of shallow clones (names and paths only, no key material): `takatakca/takatak` (9967043), `takatakca/takatak-v1` (53fef8c), `takatakca/TAKATAK-APP` (13c4cc3). Terms searched: jwks, well-known/jwks, backend.takatak.ca, jsonwebtoken, jwks-rsa, jose, BEGIN PUBLIC KEY.
+
+| Repository | Finding | Uses backend JWKS or public key? |
+|---|---|---|
+| takatak (frontend) | `src/app/context/AppContext.js` calls `/auth/register`, `/auth/login`, `/auth/verify-otp`, `/auth/resend-code`, `/auth/logout`; uses `jwt-decode` (decode only, no signature check) on the Upmind token | No |
+| takatak-v1 | JWKS code belongs to its own issuers (`/api/integrations/knowledgeai/jwks`, `/api/integrations/mimt/jwks`) and to Bluesky OAuth metadata | No |
+| TAKATAK-APP | No JWT/JWKS match | No |
+
+Conclusion from these three repositories: none verifies a backend token against `/auth/well-known/jwks.json` or a copy of `keys/public.pem`. Not scanned: Auth project (TK-BE-010), partner APIs, KnowledgeAI, LIVEID-TAKATAK, TAKATAK-Intelligence-OS. **Owner still to confirm** the full external list before the bundled public-key fallback is removed.
