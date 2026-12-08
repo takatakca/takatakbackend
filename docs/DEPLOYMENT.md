@@ -70,7 +70,7 @@ Owner steps to finish the move and the rotation (#2), in order:
 
 Rollback: restore the previous variables and redeploy the recorded revision.
 
-_Status 2026-12-07: verified as deployed — the true `d267e29` code is live at `backend.takatak.ca` (Coolify `git_commit_sha` confirmed via API, health 6/6). Do not equate GitHub push/CI with production._
+_Status 2026-12-07: verified as deployed — `26f4e85` (PR #20, keys/private.pem removed) is live at `backend.takatak.ca` (`/health/version` revision `26f4e8565f3048ad1c74eaa22baca783fe76d5c0`, verify-rotation 7/7 PASS). Do not equate GitHub push/CI with production._
 
 ## Discover real destination first
 Possible platforms across GROUPE TAKATAK include MochaHost and Render. This repository alone does **not** prove which service currently runs the legacy backend. Prior inspection found one Render workspace named **My Workspace** (workspace ID withheld in documentation), but accessing its services requires explicit workspace selection in the connected Render tool. Do not select it by assumption.
@@ -203,3 +203,10 @@ Still open after this deployment (not blocking the health proof):
 - Step 7 of `docs/KEY-ROTATION.md`: PR #20 (2026-12-07) removes `keys/private.pem`; CI green; merge waits for the live-session refresh/logout test and the consumer inventory (step 1).
 - `docs/AGENT_HANDOFF.md` « Deployment: real status » section still says « No confirmed production deployment » and needs the same update.
 - TK-BE-007 (archive NDJSON/counters, reversible-password decision, 0→+234 rule) and TK-BE-010 (Auth project dependency) unchanged.
+
+**Update 2026-12-07 18:25 EST — `26f4e85` live:** `SOURCE_COMMIT` set to `26f4e8565f3048ad1c74eaa22baca783fe76d5c0` in Coolify (env `e2gcti1br1x60donkytsztnf`) and redeployed (deployment `souy8mema0xfxq4kddk52rcp`; brief Coolify 503 during the rebuild, then healthy). Live checks on `https://backend.takatak.ca`: `/health/live` 200 ok, `/health/ready` 200 ready, `/health/version` revision `26f4e85…`, `scripts/verify-rotation.js` 7/7 PASS (live, ready, version SHA, JWKS exactly one RS256 key kid `takatak-2026-12`, modulus different from the legacy `keys/public.pem`). Old-token rejection verified live: `GET /user/dashboard` without a token → 401, with a forged token (kid `takatak-key`) → 401, `POST /auth/refresh` without credentials → 401, `POST /auth/logout` with a forged token → 401. DNS: `A backend → 209.145.49.63` confirmed in public DNS by DoH (Google + Cloudflare, TTL 14400, Mochahost nameservers) — the earlier « ne résout pas » report came from a sandbox DNS path that returns no answer for direct UDP/53 queries.
+
+Still open after this deployment:
+- Live-session refresh/logout (real OTP sign-in → dashboard → refresh → logout) still needs a controlled test identity; local disposable-PostgreSQL test (117/117) is not a live test.
+- JWKS external-consumer inventory: GitHub code search over `org:takatakca` finds no other repository consuming `backend.takatak.ca/auth/well-known/jwks.json` (LIVEID-TAKATAK and mimt serve their own JWKS/issuers); non-code consumers (frontend runtime config, partners) still need the owner's list before the bundled-public-key fallback in `utils/signingKeys.js` is removed.
+- TK-BE-007 (archive NDJSON files, 0→+234 mapping decision, reversible-password decision) unchanged.
