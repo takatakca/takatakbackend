@@ -37,3 +37,32 @@ Exact edits for the later PR, found by searching the tree on main 957f971:
 4. `utils/signingKeys.js` (lines 8, 34–36): remove the bundled-public-key fallback so a missing `JWT_PUBLIC_KEY` fails closed (production readiness already requires it); update `test/signingKeys.test.js` line 68–70 accordingly. Do this only after every consumer from step 1 verifies through the JWKS.
 5. Docs: close the rotation items in `docs/DEPLOYMENT.md` (step 7), `docs/FINALIZATION.md` (B2/B3), `docs/TASK_QUEUE.md` (TK-BE-001/023), `docs/PROJECT_STATUS.md`, and record the evidence from step 6 in `docs/DEPLOYMENT.md`.
 6. Git history still contains the old private key; rewriting history is a separate owner decision and does not make the key safe.
+
+## Consumer inventory, in-repository part (2026-12-07, main 26f4e85)
+
+Verified by search of this repository only. Names and paths, no key material.
+
+| Consumer | How it gets verification material | Status |
+| --- | --- | --- |
+| Backend itself (`utils/signingKeys.js`) | `JWT_PUBLIC_KEY`, else `PUBLIC_KEY_PATH`, else bundled `keys/public.pem` (fallback still present) | Production uses the environment key (kid `takatak-2026-12`) per the operator record |
+| `GET /auth/well-known/jwks.json` (`routes/handler.js`) | Serves exactly one RS256 key | Public endpoint; any external verifier must use it |
+| `scripts/verify-rotation.js` | Reads `keys/public.pem` only as the denylist of the OLD key; GET-only checks of the host | Needs a reachable host |
+| `scripts/check-release-readiness.js` | Compares paths against `keys/*.pem`; does not read the private file | OK after PR #20 |
+| `.github/workflows/backend-ci.yml`, `integration/postgres-session.js` | Generate throwaway key pairs per run | No static key used |
+| `compose.yaml` | Requires `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_KEY_ID` | OK |
+
+**Open (owner / other repositories):** any service outside this repository that verifies TAKATAK access tokens (frontend, Auth project, partner APIs) must be listed by the owner and confirmed to use the JWKS URL, not a copied public key. The bundled public-key fallback in `utils/signingKeys.js` stays until that list is confirmed. This agent can only see `takatakca/takatakbackend`.
+
+**Test evidence (agent, 2026-12-07):** register, verify email, dashboard, refresh and sign-out pass against a throwaway loopback PostgreSQL 16 (`npm run test:postgres`, 1/1), plus 117/117 unit tests. This is not a test of the live host.
+
+## Consumer inventory, other TAKATAK repositories (2026-12-08, read-only scan)
+
+Scan of shallow clones (names and paths only, no key material): `takatakca/takatak` (9967043), `takatakca/takatak-v1` (53fef8c), `takatakca/TAKATAK-APP` (13c4cc3). Terms searched: jwks, well-known/jwks, backend.takatak.ca, jsonwebtoken, jwks-rsa, jose, BEGIN PUBLIC KEY.
+
+| Repository | Finding | Uses backend JWKS or public key? |
+|---|---|---|
+| takatak (frontend) | `src/app/context/AppContext.js` calls `/auth/register`, `/auth/login`, `/auth/verify-otp`, `/auth/resend-code`, `/auth/logout`; uses `jwt-decode` (decode only, no signature check) on the Upmind token | No |
+| takatak-v1 | JWKS code belongs to its own issuers (`/api/integrations/knowledgeai/jwks`, `/api/integrations/mimt/jwks`) and to Bluesky OAuth metadata | No |
+| TAKATAK-APP | No JWT/JWKS match | No |
+
+Conclusion from these three repositories: none verifies a backend token against `/auth/well-known/jwks.json` or a copy of `keys/public.pem`. Not scanned: Auth project (TK-BE-010), partner APIs, KnowledgeAI, LIVEID-TAKATAK, TAKATAK-Intelligence-OS. **Owner still to confirm** the full external list before the bundled public-key fallback is removed.
