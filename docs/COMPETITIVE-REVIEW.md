@@ -1,3 +1,11 @@
+## Revalidation — 2026-12-10
+
+Clerk's current official docs were rechecked on 2026-12-10. Session controls cover maximum lifetime and inactivity; sensitive session revocation uses reverification with a default 10-minute window; current sign-in security docs include account lockout and Device Trust; Organizations support role/permission sets. References: [session options](https://clerk.com/docs/guides/secure/session-options), [reverification](https://clerk.com/docs/guides/secure/reverification), [sign-in security](https://clerk.com/docs/guides/protect/sign-in-security/overview), [Organizations](https://clerk.com/docs/guides/organizations/overview), [roles and permissions](https://clerk.com/docs/guides/organizations/control-access/roles-and-permissions).
+
+The current repository already implements owner-scoped session listing/revocation and a 10-minute recent-authentication gate. Remaining gaps belong to canonical TAKATAK Auth: passkeys/MFA, enterprise/organization entitlements and durable security audit logs. This revalidation does not recommend a new provider, paid plan or parallel identity store. The external live probe remains blocked; this is a product/source comparison only.
+
+---
+
 # Direct competitor review — Clerk (2026-12-06)
 
 ## Scope and evidence
