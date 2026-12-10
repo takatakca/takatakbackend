@@ -1,3 +1,18 @@
+## 2026-12-10 — LIVE continuation (verified current state)
+
+| Priority | Task | Exact closure evidence |
+|---|---|---|
+| P0 | Confirm current Coolify service and deployed revision | Authorized read-only service/log access; exact runtime SHA matches approved main; health/live, ready and version all return expected JSON; rollback target recorded |
+| P0 | Reconcile historical PostgreSQL accounts/sessions | Verified backup; dedicated SELECT-only audit role; archive aggregates reconciled with original source; no empty replacement account directory |
+| P0 | Controlled account/session acceptance | Authorized test identity; real SMTP OTP receipt; OTP → dashboard → refresh → logout on exact verified live SHA |
+| P0 | Confirm signing-key consumers | Full code/non-code JWKS inventory and live JWKS key ID receipt; no fallback removal or legacy retirement before proof |
+| P1 | Resolve legacy credential/phone archive policy | Owner-approved migration mapping and disposition; tests and reversible rollback plan; no unapproved customer-data mutation |
+| P1 | Log archive and recovery | Owner-selected destination/retention/encryption/access policy, backup and restore receipt |
+
+Current main `f0c144511e32c9b62cbace07472fd21108510d17`; exact HEAD CI [48653409098](https://github.com/takatakca/takatakbackend/actions/runs/48653409098) SUCCESS. Issue #7 remains OPEN. Live probes did not obtain origin responses; see `docs/ROTATION_LIVE_AUDIT_2026-12-10.md`. Do not use CI as deployment proof.
+
+---
+
 ## 2026-12-10 A–G LIVE closure blockers (current)
 
 | Item | Current status | Closure evidence required |
