@@ -1,3 +1,9 @@
+## 2026-12-10 — release evidence clarification (no policy change)
+
+No architecture or owner decision is changed by this verification. Keep PostgreSQL 16 on Coolify as the sole approved backend target, SMTP/Nodemailer as the only email transport, TAKATAK V1 as canonical identity, SMS/Twilio paused, and legacy auth enabled until consumer migration plus account/session reconciliation are evidenced. A green CI run on main is not a live release; do not import, mutate, deploy, rotate or retire anything without the authorized owner gates. Current evidence: main `f0c144511e32c9b62cbace07472fd21108510d17`, exact CI [48653409098](https://github.com/takatakca/takatakbackend/actions/runs/48653409098), issue #7 OPEN. Detailed result: `docs/ROTATION_LIVE_AUDIT_2026-12-10.md`.
+
+---
+
 # Architecture and release decisions — TAKATAK backend
 
 ## PostgreSQL production cutover — 2026-12-05
