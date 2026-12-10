@@ -47,3 +47,25 @@ The backend's owner-scoped session inventory/revocation and 10-minute recent-aut
 - No Drive connector was available in this session; the repository's existing note says Drive is disabled by the administrator.
 - No code changes, production DB access/write/import, Coolify access, environment changes, secret reads, provider changes, SMS/email sends, purchases, data deletion, deployment or live customer tests were performed.
 - This audit is not a completion certificate. Do not prepare or send a `TERMINÉ` closure notice until all LIVE gates above have independently verified evidence.
+
+
+## Revalidation update — 2026-12-10 18:35 EST (GPT-6)
+
+### Exact CI rerun/readback
+- Re-fetched GitHub Actions run [48653409098](https://github.com/takatakca/takatakbackend/actions/runs/48653409098) for main SHA `f0c144511e32c9b62cbace07472fd21108510d17`: `completed` / `success`. Job `test` completed successfully, including setup, container initialization, checkout, credential guard, `npm ci`, syntax checks, `npm test`, disposable PostgreSQL session integration, Compose stack smoke and its three health endpoints. This is still CI, not the live Coolify service.
+- Main HEAD remains `f0c144511e32c9b62cbace07472fd21108510d17` at this recheck. PR #23 is open on branch `docs/verified-live-blockers-2026-12-10`; it is the existing documentation continuation, not a new deployment PR. Issue #7 remains open.
+
+### Public endpoints and network path
+- Retried read-only web GETs for `/health/live`, `/health/ready`, `/health/version`, and `/auth/well-known/jwks.json`: all four remain inaccessible to the web retrieval service, with no origin status or response body.
+- Independently retried from the execution container: `getent ahostsv4 backend.takatak.ca` returned no address (exit 2); all four HTTPS `curl` requests returned exit 6, HTTP 000, `Could not resolve host`. This establishes the resolver limitation of this execution environment only. It does not establish a global DNS failure or prove the production origin is down.
+- DNS-over-HTTPS checks through the web retrieval service also could not be fetched. No live SHA, health payload, TLS certificate observation or JWKS key ID was obtained in this pass. The 2026-12-07 operator receipt for SHA `26f4e85…` remains historical only.
+
+### Expanded in-repository JWKS scan
+- GitHub reported 95 repositories visible to the linked `takatakca` account. Organization-wide code searches for the exact backend JWKS URL and related issuer/client terms returned no other code consumer; the exact URL occurred only in this backend's deployment documentation.
+- Two additional OAuth clients found while searching the organization, `BMBD.CA` and `pppmtl`, configure the canonical TAKATAK Supabase Auth issuer by default (`pcjfahhlozsseqqevimi.supabase.co/auth/v1`) and retrieve that issuer's `/.well-known/jwks.json`. They are not evidence of consuming this legacy backend's JWKS. Other non-code partner/runtime consumers still require owner confirmation; do not declare the consumer inventory complete.
+
+### Access and action status
+- Tool availability was rechecked: GitHub and Gmail actions are exposed; no Coolify, PostgreSQL or Google Drive connector/tool is present. Plugin search for Coolify returned no available plugin. Google Drive remains unavailable per the owner's prior `DISABLED_BY_ADMIN` report; no Drive read/write occurred.
+- No production database connection/audit, Coolify log access, configuration read, deployment, environment change, migration/import, provider change, SMS or email send was performed. SMS/Twilio remains paused.
+- A–G remains not closed: live session A untested; B archive mapping awaits original archive and owner confirmation; C reversible legacy AES-GCM credential remains for unlinked Upmind records; D dedicated SELECT-only audit connection is absent; E no genuine SMTP delivery receipt; F code scan expanded but non-code inventory remains owner-held; G archive destination/retention/restore policy remains undecided.
+- No completion email sent. Do not send `TERMINÉ — TAKATAK Backend` until every required LIVE gate has independent evidence.
