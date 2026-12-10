@@ -1,5 +1,8 @@
 # Backend deployment — controlled release guide
 
+> **Verified checkpoint — 2026-12-10 18:30 EST:** current GitHub main is `f0c144511e32c9b62cbace07472fd21108510d17`, and its exact CI run [48653409098](https://github.com/takatakca/takatakbackend/actions/runs/48653409098) completed SUCCESS. This is not a deployment receipt. Independent GETs to `/health/live`, `/health/ready`, `/health/version` and JWKS did not return an origin response; local curl health probes returned exit 6 / HTTP 000 resolving `backend.takatak.ca`. Do not infer a global DNS/origin outage from this environment-scoped result. The historical 2026-12-07 operator receipt for SHA `26f4e85…` does not attest current HEAD. Issue #7 remains open. No deployment or runtime mutation was attempted. See `docs/ROTATION_LIVE_AUDIT_2026-12-10.md`.
+
+
 > **Note (2026-12-07):** the repository now runs on PostgreSQL 16 (PR #8) and sends email OTP over SMTP (PR #12). Sections below that still mention MongoDB (`MONGO_URI`, TTL indexes, `upmindProvisionLock` leases, `$replaceAll` phone audits) are historical and superseded by `docs/SECURITY-AND-RELEASE.md` and the PostgreSQL `npm run audit:sessions`, `audit:phones` and `audit:cutover`. Live host and deployed SHA confirmed 2026-12-07 (see « LIVE deployment evidence — 2026-12-07 » below); SMTP secrets are set in Coolify (TK-BE-002).
 
 ## LIVE customer cutover gate — 2026-12-05
