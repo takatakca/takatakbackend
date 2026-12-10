@@ -1,3 +1,19 @@
+## 2026-12-10 A–G LIVE closure blockers (current)
+
+| Item | Current status | Closure evidence required |
+|---|---|---|
+| A | Source + disposable PostgreSQL CI pass; LIVE untested | Controlled test user: real email OTP → dashboard → refresh → logout on verified Coolify SHA |
+| B / TK-BE-007 | Normalizer tests pass; archive policy pending | Owner-approved 0→+234 mapping and reversible-password disposition; aggregate archive preflight and reconciliation |
+| C | Legacy AES-GCM reversible field remains | Owner-approved migration to canonical Auth and proof no recoverable password remains |
+| D | SELECT audit scripts exist, but no isolated audit connection | Dedicated PostgreSQL SELECT-only role/connection; authorized production backup; audit:cutover, audit:phones, audit:sessions receipts |
+| E | SMTP source and mocked tests pass | Actual SMTP test delivery receipt from verified runtime; no Gmail API substitute |
+| F | Three-repository scan only | Complete code and non-code JWKS consumer inventory, owner confirmation and migration receipts |
+| G | No log archive target/policy in compose/source | Owner-selected archive destination, retention, access controls, encryption, rotation and restore proof |
+
+Drive unavailable (`DISABLED_BY_ADMIN` per owner report). Keep PostgreSQL/Coolify and SMTP-only. TAKATAK V1 is canonical; SMS/Twilio paused; no legacy auth retirement before migration. See `docs/FINALIZATION-A-G-2026-12-10.md`. Project is not complete until all closure evidence exists.
+
+---
+
 # Task queue — TAKATAK backend
 
 ## PostgreSQL production cutover — 2026-12-05

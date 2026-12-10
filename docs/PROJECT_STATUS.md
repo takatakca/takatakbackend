@@ -1,3 +1,15 @@
+## 2026-12-10 — current A–G evidence checkpoint
+
+- Current GitHub main at review: `9fcfa12efb7ddda3b43424558fb70eaf70e996b8`; exact push CI run `48494234902` completed-success, including unit tests, PostgreSQL disposable integration and Compose smoke. Source SHA `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9`, run `48320846964`, also completed-success. CI is not proof of current Coolify runtime.
+- A refresh/logout source + disposable PostgreSQL CI passed; controlled LIVE customer flow not run. B E.164 code/tests exist; historical 0-prefixed archive mapping awaits owner decision and NDJSON counts. C AES-256-GCM encrypted legacy Upmind password remains reversible for unlinked users; not compliant with strict non-reversible requirement. D read-only aggregate audit scripts exist, but use application DB pool; no separate read-only audit role/connection and no LIVE audit. E Nodemailer SMTP TLS source + mocked tests pass; no real delivery receipt. F backend JWKS scan covers three repositories only; external Auth/partner/non-code consumers incomplete. G stdout/console logs only; no archive destination/retention/restore policy documented.
+- Owner rules: PostgreSQL 16/Coolify only; SMTP/Nodemailer only; TAKATAK V1 is canonical identity; SMS/Twilio paused; do not retire legacy routes before consumer migration. Do not log secrets.
+- Google Drive remains unavailable (`DISABLED_BY_ADMIN` per owner report); no Drive read/write occurred. Detailed evidence and prerequisites: `docs/FINALIZATION-A-G-2026-12-10.md`.
+- Status: **BLOCKED — NOT 100% LIVE COMPLETE**. No authenticated Coolify/production PostgreSQL access, controlled live test identity, real SMTP receipt, archive files, full JWKS consumer confirmation or log archive decision. No production changes/deployment/email performed.
+
+— ChatGPT
+
+---
+
 ## 2026-12-08 current checkpoint
 
 - `main` `8e3614626d847e720c0c62a0ae9291486c0f844c`; Backend CI #354 (`47986879495`) success.

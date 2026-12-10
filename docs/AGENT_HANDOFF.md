@@ -1,3 +1,16 @@
+## 2026-12-10 — ChatGPT A–G continuation checkpoint
+
+- Re-read AGENTS.md, WORKLOG.md, open PR list (zero), AGENT_HANDOFF, PROJECT_STATUS, TASK_QUEUE, FINALIZATION, DEPLOYMENT, KEY-ROTATION and DECISIONS; inspected issue #7 and recent owner comments. Main head during review: `9fcfa12efb7ddda3b43424558fb70eaf70e996b8`; exact CI `48494234902` completed-success. Source commit `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9`, CI `48320846964` completed-success.
+- Added `docs/FINALIZATION-A-G-2026-12-10.md` with source evidence, limitations and exact owner prerequisites. A source/CI pass only; B archive mapping owner-gated; C reversible AES legacy credential remains; D no dedicated read-only PG connection; E SMTP mock only/no delivery receipt; F only three-repo scan; G no archive policy or destination.
+- Drive is `DISABLED_BY_ADMIN` per owner; no Drive access. PostgreSQL 16/Coolify only; SMTP/Nodemailer only; TAKATAK V1 is canonical; SMS/Twilio paused; do not enable legacy auth retirement before migration.
+- No Coolify runtime or production PostgreSQL access, no controlled customer test identity, no SMTP receipt, no archive NDJSON or full JWKS consumer inventory. Public health/JWKS fetches in this session returned no origin response; do not infer a DNS outage from that alone. Historical 2026-12-07 operator receipts are not current proof.
+- No production DB write/import, env change, deployment, provider mutation, SMS or email send. Project remains **BLOCKED — NOT 100% LIVE COMPLETE**. Do not send completion email until every required LIVE gate has evidence.
+- Next: obtain authorized Coolify runtime and dedicated PG SELECT-only role; reconcile archive/backup and TK-BE-007 decisions; run read-only audits; execute real SMTP OTP and controlled refresh/logout; finish JWKS consumer inventory and log archive decision; verify current main SHA and live health/JWKS.
+
+— ChatGPT
+
+---
+
 ## 2026-12-08 — latest continuation checkpoint (Taktak)
 
 - Source of truth reread: current `main` is `8e3614626d847e720c0c62a0ae9291486c0f844c` (merge PR #22); exact commit Backend CI #354 / run `47986879495` completed-success. PR #21 is now merged (merge commit `7694fcf`); PR #22 contains docs/handoff alignment and an in-repo scan of three TAKATAK repositories.
