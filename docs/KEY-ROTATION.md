@@ -1,5 +1,8 @@
 # Signing-key rotation plan (issue #2)
 
+> **Revalidation note — 2026-12-10 18:30 EST:** the 2026-12-07 operator-reported rotation/key ID remains recorded as historical evidence. The current public probe of `/auth/well-known/jwks.json` did not obtain an origin response, so the served key ID and consumer compatibility have not been independently re-proven in this continuation. The current `keys/` tree listing contains `public.pem` only; no key file was opened. Do not remove public-key fallback, change signing configuration or retire legacy auth without the full consumer inventory and a fresh live receipt. See `docs/ROTATION_LIVE_AUDIT_2026-12-10.md`.
+
+
 Status (2026-12-07): **rotation deployed; key file removed from the tree by this PR.** The new RSA-2048 pair (kid `takatak-2026-12`) is live in the Coolify environment variables since 2026-12-07 and the JWKS serves only the new `kid`; `keys/private.pem` is deleted by this PR (owner approval 'oui à tous', 2026-12-07 17:02 EST). Git history still holds the old key: it stays compromised forever; history rewriting is a separate owner decision. Issue #2 shows state `closed` (reason `not_planned`, closed by `takatakca` on 2026-11-29) but nothing in the repository or the CI guard shows a rotation; closing the issue did not remove the risk. The owner decides whether to reopen it. No key material appears in this document or must ever appear in Git, logs, PRs or chat.
 
 ## How the backend uses the key (verified in source)
