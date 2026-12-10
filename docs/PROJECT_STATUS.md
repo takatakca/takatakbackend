@@ -1,3 +1,12 @@
+## 2026-12-10 — verified current checkpoint (18:30 EST)
+
+- GitHub main HEAD `f0c144511e32c9b62cbace07472fd21108510d17`; exact SHA Backend CI [48653409098](https://github.com/takatakca/takatakbackend/actions/runs/48653409098) SUCCESS. The latest commit set is documentation-only; last application-source checkpoint `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9` also has SUCCESS CI [48320846964](https://github.com/takatakca/takatakbackend/actions/runs/48320846964).
+- Issue #7 OPEN. Current live health/JWKS could not be independently retrieved; curl health GETs returned exit 6 / HTTP 000 from this environment. Historical operator SHA `26f4e85…` is not current-release proof.
+- Status remains **BLOCKED — NOT 100% LIVE COMPLETE**: Coolify/PostgreSQL access, verified backup and archive reconciliation, controlled OTP/session acceptance, real SMTP receipt, full JWKS consumer confirmation and log archive/restore evidence are outstanding.
+- Full timestamped evidence: `docs/ROTATION_LIVE_AUDIT_2026-12-10.md`.
+
+---
+
 ## 2026-12-10 — current A–G evidence checkpoint
 
 - Current GitHub main at review: `9fcfa12efb7ddda3b43424558fb70eaf70e996b8`; exact push CI run `48494234902` completed-success, including unit tests, PostgreSQL disposable integration and Compose smoke. Source SHA `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9`, run `48320846964`, also completed-success. CI is not proof of current Coolify runtime.
