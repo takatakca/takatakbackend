@@ -1,3 +1,14 @@
+## 2026-12-11 — checkpoint after PR #24 (Claude Code)
+
+- `main` is `7eea2d23d8b4d78cd1b8b3ef95a8fbfdbacd2d4e` (PR #24 squash-merged); exact-commit CI `test` completed success. PR #24 added docs and owner-run scripts only: no runtime code changed since `26f4e85`/`f0c1445`, so the operator-reported Coolify runtime runs the same application code; setting `SOURCE_COMMIT` to the new SHA is optional (health/version alignment only).
+- Three fixes verified on `main`: refresh token SHA-256 (bcrypt read-only for old sessions), signing key from `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` (only `keys/public.pem` tracked), +1 phone normalisation, exact case-insensitive brand-aware Upmind email match. Suite 122/122, tracked-secret guard passes.
+- New owner-run tools: `docs/READONLY-DB-AUDIT.md`/`.sql` (counts only), `scripts/live-auth-check.js` (refresh/logout live), `scripts/smtp-check.js` + `docs/SMTP-CHECK.md` (handshake by default, one send only with `SMTP_TEST_TO` + `SMTP_CONFIRM_SEND=yes`). TK-BE-007 decision recorded in `docs/DECISIONS.md`.
+- Still owner/coordinator inputs: real NDJSON archive, read-only `DATABASE_URL`, SMTP test address, controlled account + `backend.takatak.ca` authorisation, Upmind no-stored-password confirmation. No reset of any account without Matt's explicit yes for that exact account. Completion email to takatak@muse.ai was refused by the Gmail sending limit (not sent).
+
+— Claude Code
+
+---
+
 ## 2026-12-10 — ChatGPT A–G continuation checkpoint
 
 - Re-read AGENTS.md, WORKLOG.md, open PR list (zero), AGENT_HANDOFF, PROJECT_STATUS, TASK_QUEUE, FINALIZATION, DEPLOYMENT, KEY-ROTATION and DECISIONS; inspected issue #7 and recent owner comments. Main head during review: `9fcfa12efb7ddda3b43424558fb70eaf70e996b8`; exact CI `48494234902` completed-success. Source commit `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9`, CI `48320846964` completed-success.

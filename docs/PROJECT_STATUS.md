@@ -14,7 +14,7 @@
 
 - `main` `8e3614626d847e720c0c62a0ae9291486c0f844c`; Backend CI #354 (`47986879495`) success.
 - SMTP OTP uses Nodemailer with TLS; SendGrid SDK absent from package.json. Coolify SMTP variables are reported in operator notes but real delivery not independently verified.
-- Operator-reported live SHA `26f4e85` and health/JWKS checks are in merged PR #21. Current session cannot access public health URLs or Coolify control plane to independently repeat them.
+- `main` is `7eea2d2` (PR #24: docs and owner-run scripts only, CI success; no runtime code change). Operator-reported live SHA `26f4e85` and health/JWKS checks are in merged PR #21. Current session cannot access public health URLs or Coolify control plane to independently repeat them.
 - PR #22 scan found no backend JWKS consumer in three named TAKATAK repos; other external consumers remain owner-confirmation.
 - PostgreSQL read-only audits, archive reconciliation, real customer session and SMTP delivery evidence remain open.
 
