@@ -1,3 +1,12 @@
+## 2026-12-11 — latest main CI checkpoint
+
+- Latest verified GitHub `main`: `3ac88be58bcc3852497992f1125da4541ea2e618` (PR #31 squash merge). Exact PR CI [48803841567](https://github.com/takatakca/takatakbackend/actions/runs/48803841567) and exact main push CI [48804127838](https://github.com/takatakca/takatakbackend/actions/runs/48804127838) both completed SUCCESS. All test job steps passed, including credential guard, `npm ci`, syntax, unit tests, disposable PostgreSQL session integration and Compose/three-health-route smoke.
+- **This does not prove production deployment.** Actual Coolify runtime SHA, webhook/build result, and rollback target remain unknown because authenticated Coolify/log access is unavailable.
+- Status remains **BLOCKED — NOT 100% LIVE VERIFIED** pending the runtime, PostgreSQL/backup/archive, controlled auth/SMTP, JWKS-consumer and log-retention proofs listed in `docs/OWNER-RUNBOOK.md` and issue #7.
+- Google Drive remains disabled by administrator; no Drive update occurred.
+
+---
+
 ## 2026-12-11 — post-merge checkpoint
 
 - Main received documentation-only PR #30 as merge commit `33dbf779888efefa0c77d9e2a830f0ce1975cca1` (parent `5070d2cee7f8aeb843b5880758f1f820d820b672`). Exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) SUCCESS.
