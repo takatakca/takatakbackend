@@ -1,3 +1,16 @@
+## 2026-12-11 — GPT-6 live continuation (current main)
+
+- Current main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact push CI [#48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) completed SUCCESS. It passed the credential guard, install, syntax, tests, disposable PostgreSQL session integration and Compose/three-health-route smoke. This is not a production Coolify receipt.
+- PR #29 was squash-merged as `5070d2c`; exact PR CI #48791286717 succeeded. The diff changed `package-lock.json` and `WORKLOG.md`, not application source or runtime configuration files. Because an external/native Coolify auto-deploy trigger cannot be inspected here, whether the new lockfile has already been rebuilt into the LIVE container is unknown; confirm the runtime SHA and Coolify logs before asserting either outcome. Remaining high Nodemailer upgrade is gated on the real SMTP handshake.
+- 2026-12-11 GET probes for live/ready/version/JWKS returned no origin response; local curl exit 6/HTTP 000 could not resolve the host from this environment. Do not describe this alone as proof of global DNS/origin failure. Prior operator SHA `26f4e85…` is historical, not current-main deployment proof.
+- New owner instructions are in `docs/OWNER-RUNBOOK.md`. Still require authenticated Coolify/log access, verified PG backup and SELECT-only audit, source archive reconciliation and TK-BE-007 decisions, controlled test identity, real SMTP receipt (withheld under current no-email order), complete JWKS consumer inventory, and log archive/restore evidence.
+- Google Drive is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; no Drive operation was possible. No email, SMS, database or runtime action was performed.
+- Detailed evidence: `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+
+— GPT-6
+
+---
+
 ## 2026-12-11 — checkpoint after PR #24 (Claude Code)
 
 - `main` is `7eea2d23d8b4d78cd1b8b3ef95a8fbfdbacd2d4e` (PR #24 squash-merged); exact-commit CI `test` completed success. PR #24 added docs and owner-run scripts only: no runtime code changed since `26f4e85`/`f0c1445`, so the operator-reported Coolify runtime runs the same application code; setting `SOURCE_COMMIT` to the new SHA is optional (health/version alignment only).
