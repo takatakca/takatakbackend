@@ -49,6 +49,6 @@ Plugin discovery reports Google Drive as `DISABLED_BY_ADMIN`, `NOT_AVAILABLE`, a
 - Repeated public health/JWKS probes as read-only GETs.
 - Updated issue #7 with the current checkpoint.
 - No email or SMTP delivery, SMS, account login, account reset, database connection/write/import, Coolify mutation, deployment, provider action, purchase, deletion, or secret/key read was performed.
-- No application code or runtime behavior was changed by this continuation.
+- No application source/runtime configuration was directly edited and no deploy action was initiated from this session. The external/native Coolify trigger is unverified, so the resulting LIVE runtime state remains unknown.
 
 **Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** Green main CI proves source/build/integration tests, not production release, customer-data reconciliation, mail delivery or live account acceptance.
