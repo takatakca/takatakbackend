@@ -5,6 +5,7 @@
 //   BASE_URL=https://<confirmed-host> LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js
 // The 6-digit code that the login sends to that mailbox is typed at the prompt.
 const readline = require("node:readline");
+const { Writable } = require("node:stream");
 
 function cookiesFrom(res) {
   const raw = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
@@ -19,6 +20,8 @@ function cookiesFrom(res) {
 const cookieHeader = (jar) => Object.entries(jar).filter(([, v]) => v).map(([k, v]) => k + "=" + v).join("; ");
 
 async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
+  const target = new URL(baseUrl);
+  if (target.protocol !== "https:" || target.username || target.password) throw new Error("HTTPS URL without credentials required");
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
   const call = async (method, route, { body, jar, token } = {}) => {
@@ -33,6 +36,7 @@ async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
   check("login sends a code (200)", login.status === 200, "status " + login.status);
   if (login.status !== 200) return results;
   const otp = await readOtp();
+  if (!/^\d{6}$/.test(otp)) { check("valid OTP input", false, "invalid or unavailable input"); return results; }
   const verified = await call("POST", "/auth/verify-otp", { body: { email, otp } });
   const token1 = verified.body && verified.body.token;
   let jar = verified.jar;
@@ -43,13 +47,13 @@ async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
   const oldJar = { ...jar };
   const refreshed = await call("POST", "/auth/refresh", { jar });
   const token2 = refreshed.body && (refreshed.body.token || refreshed.body.accessToken);
-  check("refresh 200 with a new access token", refreshed.status === 200 && token2, "status " + refreshed.status);
+  check("refresh 200 with a new access token", refreshed.status === 200 && token2 && token2 !== token1, "status " + refreshed.status);
   const rotated = Object.keys(refreshed.jar).includes("refresh_token") && refreshed.jar.refresh_token !== oldJar.refresh_token;
   check("refresh cookie rotated", rotated, rotated ? "rotated" : "not rotated");
   jar = { ...jar, ...refreshed.jar };
 
   const replay = await call("POST", "/auth/refresh", { jar: oldJar });
-  check("replaying the old refresh cookie is refused (401)", rotated ? replay.status === 401 : true, "status " + replay.status);
+  check("replaying the old refresh cookie is refused (401)", rotated && replay.status === 401, "status " + replay.status);
 
   const sessions = await call("GET", "/user/sessions", { token: token2 || token1 });
   check("GET /user/sessions 200", sessions.status === 200, "status " + sessions.status);
@@ -59,16 +63,20 @@ async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
   const after = await call("POST", "/auth/refresh", { jar });
   check("refresh after logout is refused (401)", after.status === 401, "status " + after.status);
   const stale = await call("GET", "/user/dashboard", { token: token2 || token1 });
-  check("old access token after logout (INFO, short-lived JWT)", true, "status " + stale.status);
+  check("old access token after logout is refused (401)", stale.status === 401, "status " + stale.status);
   return results;
 }
 
 if (require.main === module) {
   const { BASE_URL, LIVE_TEST_EMAIL } = process.env;
   if (!BASE_URL || !LIVE_TEST_EMAIL) { console.error("BASE_URL and LIVE_TEST_EMAIL are required"); process.exit(1); }
+  if (!process.stdin.isTTY || !process.stderr.isTTY) { console.error("Interactive terminal required"); process.exit(1); }
   const readOtp = () => new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stderr });
-    rl.question("6-digit code sent to the controlled mailbox: ", (a) => { rl.close(); resolve(a.trim()); });
+    if (!process.stdin.isTTY || !process.stderr.isTTY) { resolve(""); return; }
+    process.stderr.write("6-digit code sent to the controlled mailbox (hidden): ");
+    const muted = new Writable({ write(_chunk, _encoding, callback) { callback(); } });
+    const rl = readline.createInterface({ input: process.stdin, output: muted, terminal: true });
+    rl.question("", (a) => { rl.close(); process.stderr.write("\n"); resolve(a.trim()); });
   });
   liveAuthTest({ baseUrl: BASE_URL, email: LIVE_TEST_EMAIL, readOtp }).then((results) => {
     for (const r of results) console.log((r.ok ? "PASS " : "FAIL ") + r.name + " - " + r.detail);
