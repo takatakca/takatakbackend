@@ -57,3 +57,26 @@ Plugin discovery reports Google Drive as `DISABLED_BY_ADMIN`, `NOT_AVAILABLE`, a
 - No application source/runtime configuration was directly edited and no deploy action was initiated from this session. The external/native Coolify trigger is unverified, so the resulting LIVE runtime state remains unknown.
 
 **Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** Green main CI proves source/build/integration tests, not production release, customer-data reconciliation, mail delivery or live account acceptance.
+
+
+## Revalidation — 2026-12-11 09:40 EST (GPT-6)
+
+### PR #23 exact-head CI
+- PR #23 is now CLOSED without merge. Its exact head remains `957c290d11fe87affcfc0fceb3430b315a840ca1`, base `f0c144511e32c9b62cbace07472fd21108510d17`. Exact PR CI [48685075374](https://github.com/takatakca/takatakbackend/actions/runs/48685075374) is now `completed/success`; the `test` job passed credential guard, `npm ci`, syntax, `npm test`, disposable PostgreSQL session integration and Compose/three-health-route smoke. Earlier cancellation run 48684970628 was superseded by this successful exact-head run. PR #23 was not merged; do not confuse its head with current main.
+
+### Current main and exact CI
+- Latest main commit verified from repository commit history: `3ac88be58bcc3852497992f1125da4541ea2e618` (documentation-only handoff alignment after PR #30 merge).
+- Exact push CI [48804127838](https://github.com/takatakca/takatakbackend/actions/runs/48804127838) is `completed/success`. The test job passed setup, container initialization, checkout, credential guard, `npm ci`, syntax, unit suite, disposable PostgreSQL session integration, Compose/three-health-route smoke and cleanup.
+- Previous main CI [48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) and post-merge PR #30 commit CI [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) also completed success. All are CI evidence only, not proof of Coolify deployment or current production SHA.
+
+### Fresh public GET attempts
+- Retried read-only GETs to `https://backend.takatak.ca/health/live`, `/health/ready`, `/health/version`, and `/auth/well-known/jwks.json`.
+- Web retrieval returned inaccessible for each URL, with no HTTP status/body. Local `curl` returned exit 6, HTTP 000, `Could not resolve host: backend.takatak.ca` for all four. `getent ahostsv4 backend.takatak.ca` returned no address (exit 2).
+- This is limited to the current verification environments and is not evidence of global DNS failure or origin outage. No current live runtime SHA, response body, TLS observation or served JWKS `kid` was captured.
+
+### Exact owner blockers and next action
+- Issue [#7](https://github.com/takatakca/takatakbackend/issues/7) remains OPEN. No authenticated Coolify service/log access or PostgreSQL connection is available in this session; no runtime action is authorized/performed. Owner/admin must grant read-only Coolify/log access and a dedicated PostgreSQL SELECT-only role, provide a verified backup and original NDJSON archive, approve the controlled non-customer test account and SMTP test (no email sent under current instruction), decide TK-BE-007 phone/password dispositions, confirm partner/non-code JWKS consumers, and choose log archive/retention/encryption/access/backup/restore policy. Then follow `docs/OWNER-RUNBOOK.md`: verify exact deployed SHA, health/version/JWKS, PG audits/reconciliation and controlled OTP/session flow.
+- Google Drive remains `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; no Drive read or write occurred. No Drive sync is claimed.
+- No email, SMS, purchase, deployment, Coolify mutation, production DB access/write/import, secret/key read, account reset or data mutation occurred. SMS/Twilio remains paused.
+
+**Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** Passing PR/main CI does not replace production runtime, customer-account, SMTP or archive/restore evidence.
