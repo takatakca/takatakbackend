@@ -17,6 +17,7 @@ function fakeServer() {
     }
     if (route === "/user/sessions") return json(200, []);
     if (route === "/auth/logout") { sessionAlive = false; return json(200, { ok: true }); }
+    if (route === "/user/dashboard") return json(sessionAlive ? 200 : 401, {});
     return json(200, {});
   };
 }
@@ -39,3 +40,6 @@ test("a server that does not rotate or revoke fails the check", async () => {
   const results = await liveAuthTest({ baseUrl: "https://x.test", email: "c@x.test", readOtp: async () => "1", fetchImpl: bad });
   assert.ok(results.some((r) => !r.ok));
 });
+
+test("HTTP target is rejected before any request", async () => { await assert.rejects(liveAuthTest({baseUrl:"http://x.test",fetchImpl:async()=>assert.fail("network")}), /HTTPS/); });
+test("unchanged token and accepted stale token fail independently", async () => { const server=fakeServer(); const results=await liveAuthTest({baseUrl:"https://x.test",email:"c@x.test",readOtp:async()=>"123456",fetchImpl:async(url,init)=>{const res=await server(url,init); const path=new URL(url).pathname; if(path==="/auth/refresh" && res.status===200) res.json=async()=>({token:"a1"}); if(path==="/user/dashboard") res.status=200; return res;}}); assert.ok(results.some(r=>r.name.includes("new access token")&&!r.ok)); assert.ok(results.some(r=>r.name.includes("old access token")&&!r.ok)); });
