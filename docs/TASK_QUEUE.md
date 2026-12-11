@@ -1,3 +1,10 @@
+## 2026-12-11 — latest main CI receipt
+
+- Main `3ac88be58bcc3852497992f1125da4541ea2e618` (PR #31 squash merge) passed exact push CI [48804127838](https://github.com/takatakca/takatakbackend/actions/runs/48804127838); its PR head CI [48803841567](https://github.com/takatakca/takatakbackend/actions/runs/48803841567) also passed. Credential guard, build/test, disposable PostgreSQL integration and Compose/health smoke passed.
+- None of the LIVE owner tasks below is closed by isolated CI. Actual Coolify runtime SHA/logs, PG backup/SELECT-only audit, original archive reconciliation/TK-BE-007 decisions, controlled test identity, SMTP receipt, JWKS consumer inventory and log archival/restore still require owner/operator evidence.
+
+---
+
 ## 2026-12-11 — post-merge note
 
 - Documentation PR #30 is merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`; its exact PR CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The push CI for this merge [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint; verify its completed result.
