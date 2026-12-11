@@ -1,5 +1,19 @@
 # Direct competitor review — Clerk (2026-12-06)
 
+## Revalidation — 2026-12-11
+
+Clerk's current official documentation was rechecked on 2026-12-11:
+
+- **Session lifetime:** web sessions support maximum lifetime and inactivity timeout, and at least one setting must remain enabled. Newly created instances default to a 7-day maximum lifetime and inactivity timeout off; custom production lifetime and inactivity settings require a paid plan. Multi-session handling is separately configurable. [Clerk session options](https://clerk.com/docs/guides/secure/session-options).
+- **Sensitive-action reverification:** session revocation is one of the listed sensitive actions; the default reverification window is 10 minutes and can be customized between 1 and 10 minutes. [Clerk reverification](https://clerk.com/docs/guides/secure/reverification).
+- **Account protection:** sign-in security includes account lockout on failed sign-ins (on by default for new applications), Device Trust (on by default for apps created after 2025-11-14), and user-enumeration protections. Device Trust applies to password sign-ins from a new device when no MFA is enabled. [Sign-in security](https://clerk.com/docs/guides/protect/sign-in-security/overview) · [Device Trust](https://clerk.com/docs/guides/protect/device-trust).
+- **Multi-tenant controls:** Organization memberships provide an active-organization context, roles and permissions; enterprise SAML/OIDC connections can be used for centrally managed access. [Organizations](https://clerk.com/docs/guides/organizations/overview) · [Roles and permissions](https://clerk.com/docs/guides/organizations/control-access/roles-and-permissions).
+
+The TAKATAK legacy backend already implements owner-scoped session inventory/revocation with a 10-minute recent-authentication gate. The remaining product gaps (passkeys/MFA policy, organization/entitlement administration, structured security audit logs) belong to the canonical TAKATAK Auth/tenant layer, not a second identity authority in this legacy service. The feature and pricing caveats above are not assumptions that Clerk features are enabled or free in production. No provider, paid add-on or product integration was activated by this review.
+
+---
+
+
 ## Scope and evidence
 
 Reviewed Clerk's official, publicly accessible documentation on 2026-12-06. This is a feature comparison, not a claim that Clerk's paid add-ons or security guarantees are included in TAKATAK.
