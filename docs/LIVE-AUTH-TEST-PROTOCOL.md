@@ -1,0 +1,22 @@
+# Live refresh/logout test protocol (backend.takatak.ca)
+
+Only missing inputs: backend.takatak.ca allowed for the session, and one **controlled account** (created for the test, never a customer, passed through a secure channel, never written to git or chat). No reset of any account.
+
+## Step 0 - read-only (no account)
+```bash
+BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) node scripts/verify-rotation.js
+```
+PASS needed: /health/live, /health/ready, /health/version = full main SHA, JWKS one RS256 key, key and kid not legacy.
+
+## Step 1 - with the controlled account (cookie jar only, tokens never printed)
+1. `POST /auth/login` (+ `/auth/verify-otp` if required) → expect 200 and a `refresh_token` cookie (HttpOnly).
+2. `POST /auth/refresh` with the cookie → 200, new access token; cookie rotated.
+3. Replay the OLD cookie → 401 `Invalid refresh credentials`.
+4. `GET /user/sessions` with the new access token → current session listed.
+5. `POST /auth/logout` → 200, cookie cleared.
+6. `POST /auth/refresh` with the post-logout cookie → 401.
+7. `GET /user/dashboard` with the old access token after logout: record the result (access JWT is short-lived; note behaviour, do not assume).
+
+## Evidence to record
+Status codes only, timestamp, SHA from /health/version. Never paste tokens, cookies or the account password.
+After: owner revokes/deletes the controlled account.
