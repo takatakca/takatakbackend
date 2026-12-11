@@ -1,3 +1,27 @@
+## 2026-12-11 — post-merge note
+
+- Documentation PR #30 is merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`; its exact PR CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The push CI for this merge [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint; verify its completed result.
+- This does not close any live task below. Current runtime SHA, Coolify auto-deploy state, private PostgreSQL audits, archive reconciliation, real SMTP receipt, controlled-account acceptance, JWKS inventory and log retention/restore remain owner/runtime gates.
+
+---
+
+## 2026-12-11 — current LIVE continuation blockers
+
+| Priority | Owner/runtime task | Exact closure evidence |
+|---|---|---|
+| P0 | Coolify deployment identity | Authorized read-only service/log access; actual service/repo/branch; deployed SHA matches approved main; live, ready, version and JWKS responses; rollback target |
+| P0 | PostgreSQL readiness and account reconciliation | Verified backup; SELECT-only database role; session/phone/cutover audits; original NDJSON aggregate reconciliation; no empty identity replacement |
+| P0 | Controlled authentication acceptance | Authorized test account; live OTP receipt; dashboard → refresh rotation → logout all pass on the verified SHA |
+| P0 | SMTP | No-send TLS/AUTH handshake PASS, then a real authorized receipt when explicitly permitted; no email sent under the current user instruction |
+| P0 | Signing-key/JWKS consumers | Full code and non-code inventory, live key ID and canonical TAKATAK V1 compatibility; do not remove fallback or retire legacy auth prematurely |
+| P1 | TK-BE-007 legacy data decisions | Owner decision on ambiguous zero-prefixed numbers and reversible Upmind credentials; backup, counts and an approved reversible migration plan |
+| P1 | Operational log retention | Owner-selected archive, encryption, least-privilege access, retention/rotation, backup and restore receipt |
+| P1 | Google Drive continuity | Administrator must re-enable the Google Drive connector before a Drive note can be read or updated; no substitute service selected |
+
+Current main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact CI [#48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) SUCCESS. CI is isolated build/test evidence, not production deployment proof. Follow `docs/OWNER-RUNBOOK.md`; full probe record in `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+
+---
+
 ## 2026-12-10 A–G LIVE closure blockers (current)
 
 | Item | Current status | Closure evidence required |

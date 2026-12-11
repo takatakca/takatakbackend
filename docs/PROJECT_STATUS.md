@@ -1,3 +1,24 @@
+## 2026-12-11 — post-merge checkpoint
+
+- Main received documentation-only PR #30 as merge commit `33dbf779888efefa0c77d9e2a830f0ce1975cca1` (parent `5070d2cee7f8aeb843b5880758f1f820d820b672`). Exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) SUCCESS.
+- Exact post-merge main CI [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending/in progress at this checkpoint; recheck before marking the merge commit's CI complete.
+- No application source, runtime configuration or secrets were added by PR #30. An external/native Coolify auto-deploy hook cannot be inspected here, so current runtime state and whether a lockfile-only rebuild occurred remain unknown.
+- Status stays **BLOCKED — NOT 100% LIVE VERIFIED** pending authorized Coolify/PG access, actual runtime SHA, verified backup and SELECT-only audits, archive reconciliation/TK-BE-007 owner decisions, controlled OTP/session test, SMTP evidence, full JWKS consumer inventory and log archive/restore proof.
+- Google Drive remains unavailable (`DISABLED_BY_ADMIN`). Full record: `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+
+---
+
+## 2026-12-11 — current verified status
+
+- GitHub `main`: `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact push CI [#48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) completed SUCCESS: credential guard, install, syntax, unit suite, disposable PostgreSQL session integration and Compose/three-health-route smoke.
+- PR #29 changed `package-lock.json` and `WORKLOG.md` only; application source/runtime configuration files were not changed. Since the external/native Coolify auto-deploy trigger is inaccessible, whether the new lockfile has been rebuilt into LIVE is unknown until the runtime SHA/logs are checked. The direct high Nodemailer finding remains unresolved pending an authenticated SMTP handshake and reviewed major upgrade.
+- Public health/live/ready/version/JWKS probes on 2026-12-11 yielded no origin response; local curl returned exit 6/HTTP 000 resolving `backend.takatak.ca`. This is a verification-environment limitation, not proof of a global outage. Current deployed SHA is unknown.
+- **Status: BLOCKED — NOT 100% LIVE VERIFIED.** Coolify/log access, current release SHA, PostgreSQL backup and SELECT-only audits, original account archive reconciliation, owner TK-BE-007 decisions, controlled OTP/session acceptance, real SMTP receipt, complete JWKS consumer inventory, and log archive/restore proof remain outstanding.
+- The owner runbook and precise closure sequence are in `docs/OWNER-RUNBOOK.md`; full 2026-12-11 evidence in `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+- Google Drive remains inaccessible because its connector is disabled by the administrator. No Drive update or external email was performed.
+
+---
+
 ## 2026-12-10 — current A–G evidence checkpoint
 
 - Current GitHub main at review: `9fcfa12efb7ddda3b43424558fb70eaf70e996b8`; exact push CI run `48494234902` completed-success, including unit tests, PostgreSQL disposable integration and Compose smoke. Source SHA `1b42611a030d19ece1a69fcf5ab78d4cd876d9a9`, run `48320846964`, also completed-success. CI is not proof of current Coolify runtime.
