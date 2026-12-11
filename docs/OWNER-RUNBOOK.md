@@ -9,7 +9,7 @@ One page, in order. Every command is read-only or sends nothing unless stated. N
 | 3 | Read-only database audit | `DATABASE_URL=<SELECT-only role> npm run audit:sessions && npm run audit:phones && npm run audit:cutover` then `psql "$DATABASE_URL" -X -f docs/READONLY-DB-AUDIT.sql` | JSON/counts | TK-BE-004, 022, 024 |
 | 4 | Archive preflight | `npm run check:archive -- <users.ndjson> <sessions.ndjson>` | issue categories, `nigerianRuleSimulation` counts | TK-BE-007 |
 | 5 | SMTP handshake | `node scripts/smtp-check.js` (sends nothing) | PASS | TK-BE-008 |
-| 6 | One real SMTP delivery | `SMTP_TEST_TO=<test mailbox> SMTP_CONFIRM_SEND=yes node scripts/smtp-check.js` | PASS + mail received (the only step that sends) | TK-BE-008 / E |
+| 6 | One real SMTP delivery | `SMTP_TEST_TO=<test mailbox> SMTP_CONFIRM_SEND=yes node scripts/smtp-check.js --send-test` | PASS + mail received (the only step that sends) | TK-BE-008 / E |
 | 7 | Live refresh/logout | `BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js` (type the mailed code) | PASS/FAIL list | TK-BE-001, 016 |
 | 8 | Apply TK-BE-007 | per `docs/DECISIONS.md` (2026-12-11) after steps 3-4 numbers | counts reconcile | TK-BE-007 |
 | 9 | Upmind no-stored-password confirmation | confirm Upmind accepts a random initial password + reset | written yes/no | TK-BE-007 B |
