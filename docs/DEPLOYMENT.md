@@ -1,5 +1,8 @@
 # Backend deployment — controlled release guide
 
+> **Latest GitHub CI receipt — 2026-12-11:** main `3ac88be58bcc3852497992f1125da4541ea2e618` (PR #31 squash merge) passed exact push CI [48804127838](https://github.com/takatakca/takatakbackend/actions/runs/48804127838), including the isolated Compose/three-health-route smoke. The PR-head CI [48803841567](https://github.com/takatakca/takatakbackend/actions/runs/48803841567) also passed. This is not a deployment receipt: no current Coolify service logs, deployed SHA or native auto-deploy result could be inspected. The production runtime remains unverified; use authorized read-only access to confirm it before any deployment decision.
+
+
 > **Post-merge note — 2026-12-11:** documentation PR #30 was merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1` from parent `5070d2cee7f8aeb843b5880758f1f820d820b672`; PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The exact push CI for the resulting main SHA [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint. This was not a deployment action. The external/native Coolify trigger is not accessible from this session, so no claim is made about whether it rebuilt the live container. Confirm runtime SHA and Coolify logs with authorized read-only access.
 
 
