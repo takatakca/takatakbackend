@@ -1,3 +1,15 @@
+## 2026-12-11 — latest GitHub checkpoint after PR #31
+
+- Latest verified `main` at this checkpoint: `3ac88be58bcc3852497992f1125da4541ea2e618` (PR #31 squash merge). Exact PR-head CI [48803841567](https://github.com/takatakca/takatakbackend/actions/runs/48803841567) and exact post-merge main push CI [48804127838](https://github.com/takatakca/takatakbackend/actions/runs/48804127838) completed SUCCESS. The full job passed tracked-secret guard, `npm ci`, syntax, `npm test`, disposable PostgreSQL session integration, and Compose/three-health-route smoke.
+- This is GitHub/isolated CI evidence only. No production Coolify service/log access or live runtime SHA receipt is available; the external/native auto-deploy trigger cannot be inspected. Do not claim `3ac88be58bcc3852497992f1125da4541ea2e618` is deployed.
+- Public health/JWKS probes and a DNS-bypass TCP attempt to the historical VPS2 address still returned no origin response from this execution environment; see `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`. No global outage is inferred.
+- Google Drive remains `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`. No Drive operation, email, SMS, DB/account/hosting action or provider operation was performed.
+- Owner-gated steps remain in `docs/OWNER-RUNBOOK.md`; issue #7 records their exact evidence requirements.
+
+— GPT-6
+
+---
+
 ## 2026-12-11 — post-merge documentation checkpoint
 
 - PR #30 was squash-merged into main as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`, parent main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) completed SUCCESS.
