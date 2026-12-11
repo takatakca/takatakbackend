@@ -1,3 +1,10 @@
+## 2026-12-11 — post-merge note
+
+- Documentation PR #30 is merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`; its exact PR CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The push CI for this merge [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint; verify its completed result.
+- This does not close any live task below. Current runtime SHA, Coolify auto-deploy state, private PostgreSQL audits, archive reconciliation, real SMTP receipt, controlled-account acceptance, JWKS inventory and log retention/restore remain owner/runtime gates.
+
+---
+
 ## 2026-12-11 — current LIVE continuation blockers
 
 | Priority | Owner/runtime task | Exact closure evidence |
