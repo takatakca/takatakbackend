@@ -8,7 +8,14 @@ BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) no
 ```
 PASS needed: /health/live, /health/ready, /health/version = full main SHA, JWKS one RS256 key, key and kid not legacy.
 
-## Step 1 - with the controlled account (cookie jar only, tokens never printed)
+## Step 1 - scripted (recommended)
+```bash
+BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-test.js
+```
+The script logs in (a 6-digit code is mailed to the controlled mailbox; the owner types it at the prompt), then runs the steps below and prints PASS/FAIL with status codes only. Tokens, cookies, the code and the address are never printed. Unit-tested with a fake server (`test/liveAuthTest.test.js`).
+Note from the code: login is code-based (`/auth/login` then `/auth/verify-otp`); the session is the `sid` + `refresh_token` cookies, and logout deletes the session, so a refresh after logout is 401.
+
+## Step 1 manual equivalent (cookie jar only, tokens never printed)
 1. `POST /auth/login` (+ `/auth/verify-otp` if required) → expect 200 and a `refresh_token` cookie (HttpOnly).
 2. `POST /auth/refresh` with the cookie → 200, new access token; cookie rotated.
 3. Replay the OLD cookie → 401 `Invalid refresh credentials`.

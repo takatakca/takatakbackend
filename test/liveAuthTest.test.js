@@ -1,0 +1,41 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { liveAuthTest } = require("../scripts/live-auth-test");
+
+function fakeServer() {
+  let current = "r1", sessionAlive = false;
+  return async (url, init) => {
+    const route = new URL(url).pathname, h = (c) => ({ getSetCookie: () => c });
+    const json = (status, body, cookies = []) => ({ status, headers: h(cookies), json: async () => body });
+    const cookie = String(init.headers.cookie || "");
+    if (route === "/auth/login") return json(200, { message: "OTP sent to your email" });
+    if (route === "/auth/verify-otp") { sessionAlive = true; return json(200, { token: "a1" }, ["sid=s1; Path=/", "refresh_token=r1; Path=/"]); }
+    if (route === "/auth/refresh") {
+      if (!sessionAlive || !cookie.includes("refresh_token=" + current)) return json(401, {});
+      current = "r2"; return json(200, { token: "a2" }, ["refresh_token=r2; Path=/"]);
+    }
+    if (route === "/user/sessions") return json(200, []);
+    if (route === "/auth/logout") { sessionAlive = false; return json(200, { ok: true }); }
+    return json(200, {});
+  };
+}
+
+test("live auth protocol passes against a well-behaved server and prints nothing sensitive", async () => {
+  const results = await liveAuthTest({ baseUrl: "https://x.test", email: "c@x.test", readOtp: async () => "123456", fetchImpl: fakeServer() });
+  assert.ok(results.every((r) => r.ok), JSON.stringify(results.filter((r) => !r.ok)));
+  const text = JSON.stringify(results);
+  for (const secret of ["a1", "a2", "r1", "r2", "123456", "c@x.test"]) assert.ok(!text.includes('"' + secret) && !text.includes(secret + '"'));
+});
+
+test("a server that does not rotate or revoke fails the check", async () => {
+  const bad = async (url) => {
+    const route = new URL(url).pathname, h = (c) => ({ getSetCookie: () => c });
+    const json = (status, body, c = []) => ({ status, headers: h(c), json: async () => body });
+    if (route === "/auth/verify-otp") return json(200, { token: "a1" }, ["sid=s1", "refresh_token=r1"]);
+    if (route === "/auth/refresh") return json(200, { token: "a2" }, ["refresh_token=r1"]);
+    return json(200, {});
+  };
+  const results = await liveAuthTest({ baseUrl: "https://x.test", email: "c@x.test", readOtp: async () => "1", fetchImpl: bad });
+  assert.ok(results.some((r) => !r.ok));
+});
