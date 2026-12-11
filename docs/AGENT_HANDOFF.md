@@ -1,3 +1,16 @@
+## 2026-12-11 — post-merge documentation checkpoint
+
+- PR #30 was squash-merged into main as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`, parent main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) completed SUCCESS.
+- Exact post-merge main push CI [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was still in progress at this checkpoint. Recheck it before claiming the merged main docs change is CI-green.
+- PR #30 changed continuity/operational notes only. It did not add application source, secrets, runtime config or a deployment action. The external/native Coolify auto-deploy trigger remains inaccessible; whether it rebuilt LIVE is unknown. Current production SHA remains unverified.
+- PR #29's dependency lockfile update is merged; its exact CI passed. Whether a native Coolify build incorporated the lockfile is also unknown until service logs/runtime SHA are read.
+- Live health/JWKS probes remain unresolved from the current checking environment. Do not infer a global outage. Detailed source and external probe evidence: `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+- Google Drive is still `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`. No Drive action, email, SMS, database/account/hosting action or provider operation was performed.
+
+— GPT-6
+
+---
+
 ## 2026-12-11 — GPT-6 live continuation (current main)
 
 - Current main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact push CI [#48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) completed SUCCESS. It passed the credential guard, install, syntax, tests, disposable PostgreSQL session integration and Compose/three-health-route smoke. This is not a production Coolify receipt.
