@@ -69,3 +69,18 @@ The backend's owner-scoped session inventory/revocation and 10-minute recent-aut
 - No production database connection/audit, Coolify log access, configuration read, deployment, environment change, migration/import, provider change, SMS or email send was performed. SMS/Twilio remains paused.
 - A–G remains not closed: live session A untested; B archive mapping awaits original archive and owner confirmation; C reversible legacy AES-GCM credential remains for unlinked Upmind records; D dedicated SELECT-only audit connection is absent; E no genuine SMTP delivery receipt; F code scan expanded but non-code inventory remains owner-held; G archive destination/retention/restore policy remains undecided.
 - No completion email sent. Do not send `TERMINÉ — TAKATAK Backend` until every required LIVE gate has independent evidence.
+
+
+## Revalidation update — 2026-12-10 19:48 EST (GPT-6)
+
+### PR-head CI and review state
+- Re-fetched PR #23: still OPEN, unmerged, mergeable; branch `docs/verified-live-blockers-2026-12-10`, head `0073c5917966202ed35c6e301793c2530ad8a682`, base main `f0c144511e32c9b62cbace07472fd21108510d17`. It remains documentation-only; no merge or deployment performed.
+- Exact PR-head Backend CI [48674194497](https://github.com/takatakca/takatakbackend/actions/runs/48674194497) now reports `completed` / `success`. Its `test` job completed successfully, including credential guard, `npm ci`, syntax checks, `npm test`, disposable PostgreSQL session integration and Compose/three-health-route smoke. This proves the PR branch's CI only; it does not establish a production deploy or live runtime SHA.
+- PR discussion contains an automated Claude review notice: code review was skipped because the organization has no extra usage available. This is not an approval or substantive review. No human approval was evidenced in the fetched timeline. Keep PR open and do not merge on the basis of green CI alone.
+
+### Current production blockers unchanged
+- Re-read the current PR branch WORKLOG, AGENT_HANDOFF, audit, main PROJECT_STATUS and TASK_QUEUE, plus AGENTS.md. Issue [#7](https://github.com/takatakca/takatakbackend/issues/7) remains OPEN and still requires actual Coolify mapping/deployed SHA, PostgreSQL backup and archive/account/session reconciliation, read-only audits, signing-key/JWKS consumer confirmation and controlled real customer-session evidence.
+- Public endpoint results have not been newly improved in this pass; the prior recorded probes remain non-responses from this environment, not proof of global DNS/origin failure. No current live SHA, health body, TLS observation or served JWKS key ID is available.
+- A–G remain open as previously itemized: A live OTP/dashboard/refresh/logout; B owner mapping for legacy phone archive; C removal/disposition of reversible encrypted legacy password; D isolated SELECT-only PostgreSQL audit connection; E real SMTP/Nodemailer delivery receipt; F complete partner/non-code JWKS consumer inventory; G owner-selected archive, retention, access/encryption, backup and restore evidence.
+- Tool discovery again shows no Google Drive, Coolify or PostgreSQL connector. The repository records Drive as DISABLED_BY_ADMIN; no Drive read/write was possible. No production action, email, SMS, purchase, secret read, migration, deployment or database mutation was performed. SMS/Twilio remains paused.
+- Next: owner/admin supplies authorized Coolify/log and PostgreSQL SELECT-only access plus archive/test identity/SMTP receipt and decisions; obtain substantive PR review/owner disposition. Then perform live checks against the exact deployed SHA and update issue #7. Do not send the `TERMINÉ — TAKATAK Backend` email until every gate is independently verified.
