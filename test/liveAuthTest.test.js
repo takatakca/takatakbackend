@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { liveAuthTest } = require("../scripts/live-auth-test");
+const { liveAuthTest } = require("../scripts/live-auth-check");
 
 function fakeServer() {
   let current = "r1", sessionAlive = false;

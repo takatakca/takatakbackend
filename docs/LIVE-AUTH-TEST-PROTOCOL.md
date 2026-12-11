@@ -10,7 +10,7 @@ PASS needed: /health/live, /health/ready, /health/version = full main SHA, JWKS 
 
 ## Step 1 - scripted (recommended)
 ```bash
-BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-test.js
+BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js
 ```
 The script logs in (a 6-digit code is mailed to the controlled mailbox; the owner types it at the prompt), then runs the steps below and prints PASS/FAIL with status codes only. Tokens, cookies, the code and the address are never printed. Unit-tested with a fake server (`test/liveAuthTest.test.js`).
 Note from the code: login is code-based (`/auth/login` then `/auth/verify-otp`); the session is the `sid` + `refresh_token` cookies, and logout deletes the session, so a refresh after logout is 401.

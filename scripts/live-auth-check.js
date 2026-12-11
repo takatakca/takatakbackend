@@ -2,7 +2,7 @@
 // Live refresh/logout check (docs/LIVE-AUTH-TEST-PROTOCOL.md). Owner-run, with ONE controlled
 // account whose mailbox the owner reads. Prints PASS/FAIL and HTTP status codes only: no token,
 // cookie, OTP or email address is ever printed or written to disk.
-//   BASE_URL=https://<confirmed-host> LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-test.js
+//   BASE_URL=https://<confirmed-host> LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js
 // The 6-digit code that the login sends to that mailbox is typed at the prompt.
 const readline = require("node:readline");
 
