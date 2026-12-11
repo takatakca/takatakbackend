@@ -86,3 +86,10 @@ _Last updated: 2026-12-01._
 The legacy frontend still references the old Render API; no current backend runtime SHA was verified. Actual Express HTTP tests preserve original handlers for unset/non-exact flags and require JWT/session authorization before the Upmind retirement response. No provider or data migration is implied.
 
 Signature: Codex — ChatGPT Work.
+
+## 2026-12-11 TK-BE-007 decision (Taktak, recorded by Claude Code)
+
+Taktak adopts the recommendations in `docs/TK-BE-007-OPTIONS.md` as the working decision, to be applied in code only after the real-archive and real-database numbers exist:
+- **0→+234:** per-record only, when the archive shows a Nigerian marker and the simulation (`npm run check:archive`, `nigerianRuleSimulation`) reports zero phone collisions; otherwise the row stays unverified and the user re-enters the number. Never a blanket rule. The normalizer keeps rejecting bare 0-prefixed numbers until then.
+- **Reversible passwords:** stop storing new `encryptedPassword` values and stop depending on them for Upmind provisioning (random initial password plus reset), then purge the column after a verified backup. Not purged before Upmind provisioning without the stored password is confirmed to work.
+- **Still owner/coordinator inputs:** real NDJSON archive, read-only `DATABASE_URL`, Upmind flow confirmation. No reset of any account without Matt's explicit yes for that exact account.
