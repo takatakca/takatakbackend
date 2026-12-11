@@ -1,3 +1,13 @@
+## 2026-12-11 — post-merge checkpoint
+
+- Main received documentation-only PR #30 as merge commit `33dbf779888efefa0c77d9e2a830f0ce1975cca1` (parent `5070d2cee7f8aeb843b5880758f1f820d820b672`). Exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) SUCCESS.
+- Exact post-merge main CI [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending/in progress at this checkpoint; recheck before marking the merge commit's CI complete.
+- No application source, runtime configuration or secrets were added by PR #30. An external/native Coolify auto-deploy hook cannot be inspected here, so current runtime state and whether a lockfile-only rebuild occurred remain unknown.
+- Status stays **BLOCKED — NOT 100% LIVE VERIFIED** pending authorized Coolify/PG access, actual runtime SHA, verified backup and SELECT-only audits, archive reconciliation/TK-BE-007 owner decisions, controlled OTP/session test, SMTP evidence, full JWKS consumer inventory and log archive/restore proof.
+- Google Drive remains unavailable (`DISABLED_BY_ADMIN`). Full record: `docs/ROTATION_LIVE_AUDIT_2026-12-11.md`.
+
+---
+
 ## 2026-12-11 — current verified status
 
 - GitHub `main`: `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact push CI [#48801917643](https://github.com/takatakca/takatakbackend/actions/runs/48801917643) completed SUCCESS: credential guard, install, syntax, unit suite, disposable PostgreSQL session integration and Compose/three-health-route smoke.
