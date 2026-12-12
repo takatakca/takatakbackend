@@ -4,7 +4,7 @@ One page, in order. Every command is read-only or sends nothing unless stated. N
 
 | # | Step | Command (run where the variables live) | Evidence to record (status/count only) | Closes |
 |---|---|---|---|---|
-| 1 | Public health + JWKS (no account) | `BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) EXPECTED_KID=<approved-kid> node scripts/verify-rotation.js` | PASS lines; `/health/version` = main SHA (compare with actual provider deployment receipt; never change SOURCE_COMMIT merely to match) | TK-BE-002, 008, 014 |
+| 1 | Public health + JWKS (no account) | `BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) EXPECTED_KID="$APPROVED_KID" node scripts/verify-rotation.js` | PASS lines; `/health/version` = main SHA (compare with actual provider deployment receipt; never change SOURCE_COMMIT merely to match) | TK-BE-002, 008, 014 |
 | 2 | Release config preflight | `npm run check:release` (on the runtime env) | no missing variable | TK-BE-013 |
 | 3 | Read-only database audit | `DATABASE_URL=<SELECT-only role> npm run audit:sessions && npm run audit:phones && npm run audit:cutover` then `psql "$DATABASE_URL" -X -f docs/READONLY-DB-AUDIT.sql` | JSON/counts | TK-BE-004, 022, 024 |
 | 4 | Archive preflight | `npm run check:archive -- <users.ndjson> <sessions.ndjson>` | issue categories, `nigerianRuleSimulation` counts | TK-BE-007 |
@@ -15,3 +15,6 @@ One page, in order. Every command is read-only or sends nothing unless stated. N
 | 9 | Upmind no-stored-password confirmation | confirm Upmind accepts a random initial password + reset | written yes/no | TK-BE-007 B |
 
 Order matters: 3 and 4 before 8; 9 before purging `encryptedPassword`. Do not mark live-verified until all applicable gates, archive reconciliation, consumer inventory and log restore evidence are complete. No email or production changes under the current no-send order.
+
+
+**Rotation evidence gate:** Set `APPROVED_KID` to the independently approved current public key identifier before running the command (and `APPROVED_SHA` to the independently approved release revision where used). Both expected SHA and KID are mandatory for a passing receipt; `/health/version` must return HTTP 200. Never alter runtime metadata merely to obtain a match. No OTP, SMTP delivery or production mutation is authorized by this GET-only check.
