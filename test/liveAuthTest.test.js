@@ -37,7 +37,7 @@ test("a server that does not rotate or revoke fails the check", async () => {
     if (route === "/auth/refresh") return json(200, { token: "a2" }, ["refresh_token=r1"]);
     return json(200, {});
   };
-  const results = await liveAuthTest({ baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "1", fetchImpl: bad });
+  const results = await liveAuthTest({ allowOtp: true, baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "1", fetchImpl: bad });
   assert.ok(results.some((r) => !r.ok));
 });
 
