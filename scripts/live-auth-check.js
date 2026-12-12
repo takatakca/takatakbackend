@@ -23,7 +23,8 @@ function hasOtpOptIn(argv = process.argv, env = process.env) {
   return Array.isArray(argv) && argv.includes("--send-otp") && env.LIVE_AUTH_CONFIRM_SEND === "yes";
 }
 
-async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
+async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch, allowOtp = false }) {
+  if (allowOtp !== true) throw new Error("Explicit OTP send opt-in required");
   const target = new URL(baseUrl);
   if (target.origin !== "https://backend.takatak.ca" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
     throw new Error("Only the approved production HTTPS origin is allowed");
@@ -92,7 +93,7 @@ if (require.main === module) {
       const rl = readline.createInterface({ input: process.stdin, output: muted, terminal: true });
       rl.question("", (a) => { rl.close(); process.stderr.write("\n"); resolve(a.trim()); });
     });
-    liveAuthTest({ baseUrl: BASE_URL, email: LIVE_TEST_EMAIL, readOtp }).then((results) => {
+    liveAuthTest({ baseUrl: BASE_URL, email: LIVE_TEST_EMAIL, readOtp, allowOtp: true }).then((results) => {
       for (const r of results) console.log((r.ok ? "PASS " : "FAIL ") + r.name + " - " + r.detail);
       if (results.some((r) => !r.ok)) process.exitCode = 2;
     }).catch(() => { console.error("Live auth test unavailable"); process.exitCode = 1; });

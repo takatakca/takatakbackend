@@ -23,7 +23,7 @@ function fakeServer() {
 }
 
 test("live auth protocol passes against a well-behaved server and prints nothing sensitive", async () => {
-  const results = await liveAuthTest({ baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "123456", fetchImpl: fakeServer() });
+  const results = await liveAuthTest({ allowOtp: true, baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "123456", fetchImpl: fakeServer() });
   assert.ok(results.every((r) => r.ok), JSON.stringify(results.filter((r) => !r.ok)));
   const text = JSON.stringify(results);
   for (const secret of ["a1", "a2", "r1", "r2", "123456", "c@x.test"]) assert.ok(!text.includes('"' + secret) && !text.includes(secret + '"'));
@@ -43,7 +43,7 @@ test("a server that does not rotate or revoke fails the check", async () => {
 
 test("HTTP target is rejected before any request", async () => { await assert.rejects(liveAuthTest({baseUrl:"http://backend.takatak.ca",fetchImpl:async()=>assert.fail("network")}), /approved production HTTPS origin/); });
 test("non-production HTTPS target is rejected before any request", async () => { await assert.rejects(liveAuthTest({baseUrl:"https://x.test",fetchImpl:async()=>assert.fail("network")}), /approved production HTTPS origin/); });
-test("unchanged token and accepted stale token fail independently", async () => { const server=fakeServer(); const results=await liveAuthTest({baseUrl:"https://backend.takatak.ca",email:"c@x.test",readOtp:async()=>"123456",fetchImpl:async(url,init)=>{const res=await server(url,init); const path=new URL(url).pathname; if(path==="/auth/refresh" && res.status===200) res.json=async()=>({token:"a1"}); if(path==="/user/dashboard") res.status=200; return res;}}); assert.ok(results.some(r=>r.name.includes("new access token")&&!r.ok)); assert.ok(results.some(r=>r.name.includes("old access token")&&!r.ok)); });
+test("unchanged token and accepted stale token fail independently", async () => { const server=fakeServer(); const results=await liveAuthTest({allowOtp:true,baseUrl:"https://backend.takatak.ca",email:"c@x.test",readOtp:async()=>"123456",fetchImpl:async(url,init)=>{const res=await server(url,init); const path=new URL(url).pathname; if(path==="/auth/refresh" && res.status===200) res.json=async()=>({token:"a1"}); if(path==="/user/dashboard") res.status=200; return res;}}); assert.ok(results.some(r=>r.name.includes("new access token")&&!r.ok)); assert.ok(results.some(r=>r.name.includes("old access token")&&!r.ok)); });
 
 
 test("OTP sending requires both explicit CLI and environment opt-ins", () => {
@@ -51,4 +51,9 @@ test("OTP sending requires both explicit CLI and environment opt-ins", () => {
   assert.equal(hasOtpOptIn(["node", "script", "--send-otp"], {}), false);
   assert.equal(hasOtpOptIn(["node", "script", "--send-otp"], { LIVE_AUTH_CONFIRM_SEND: "yes" }), true);
   assert.equal(hasOtpOptIn(["node", "script", "--send-otp"], { LIVE_AUTH_CONFIRM_SEND: "YES" }), false);
+});
+
+
+test("direct module use refuses to send OTP without explicit allowOtp", async () => {
+  await assert.rejects(liveAuthTest({baseUrl:"https://backend.takatak.ca",email:"c@x.test",readOtp:async()=>"123456",fetchImpl:async()=>assert.fail("network")}), /Explicit OTP send opt-in required/);
 });
