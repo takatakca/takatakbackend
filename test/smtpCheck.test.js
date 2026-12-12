@@ -16,7 +16,7 @@ test("without a confirmed test address nothing is sent", async () => {
 
 test("exactly one send with both variables, and nothing sensitive in the report", async () => {
   const calls = [];
-  const r = await smtpCheck({ env: { ...env, SMTP_TEST_TO: "t@example.test", SMTP_CONFIRM_SEND: "yes" }, createTransport: okTransport, send: async (to, code) => calls.push([to, code]) });
+  const r = await smtpCheck({ allowDelivery: true, env: { ...env, SMTP_TEST_TO: "t@example.test", SMTP_CONFIRM_SEND: "yes" }, createTransport: okTransport, send: async (to, code) => calls.push([to, code]) });
   assert.equal(calls.length, 1); assert.match(calls[0][1], /^\d{6}$/);
   const text = JSON.stringify(r);
   for (const s of ["smtp.example.test", "t@example.test", "a@example.test", calls[0][1]]) assert.ok(!text.includes(s));
@@ -27,3 +27,5 @@ test("missing configuration and failed handshake are reported as FAIL", async ()
   const bad = () => ({ verify: async () => { throw new Error("x"); }, close() {} });
   assert.ok((await smtpCheck({ env, createTransport: bad })).some((x) => !x.ok));
 });
+
+test("inherited flags alone never send", async()=>{let sent=0; await smtpCheck({env:{...env,SMTP_TEST_TO:"t@example.test",SMTP_CONFIRM_SEND:"yes"},createTransport:okTransport,send:async()=>{sent++;}}); assert.equal(sent,0);});

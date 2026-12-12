@@ -2,7 +2,7 @@
 // Read-only post-rotation check (docs/KEY-ROTATION.md step 6). It only issues GET
 // requests to the URL given in BASE_URL and prints PASS/FAIL lines: no key,
 // token or secret is ever read from the environment or printed.
-//   BASE_URL=https://<confirmed-host> EXPECTED_SHA=<origin/main sha> [EXPECTED_KID=<new kid>] \
+//   BASE_URL=https://<confirmed-host> EXPECTED_SHA=<origin/main sha> EXPECTED_KID=<new kid> \
 //     node scripts/verify-rotation.js
 const fs = require("node:fs");
 const path = require("node:path");
@@ -30,17 +30,17 @@ async function verifyRotation({ baseUrl, expectedSha, expectedKid, legacyN = leg
 
   const version = await get("/health/version").catch(() => ({ status: 0, body: null }));
   const revision = version.body && version.body.revision;
-  check("/health/version revision equals EXPECTED_SHA", expectedSha && revision === expectedSha,
+  check("/health/version revision equals EXPECTED_SHA", version.status === 200 && expectedSha && revision === expectedSha,
     "revision " + (revision ? String(revision).slice(0, 12) : "missing"));
 
   const jwks = await get("/auth/well-known/jwks.json").catch(() => ({ status: 0, body: null }));
-  const keys = (jwks.body && jwks.body.keys) || [];
-  check("JWKS returns 200 with exactly one RS256 key", jwks.status === 200 && keys.length === 1 && keys[0].alg === "RS256",
+  const keys = Array.isArray(jwks.body?.keys) ? jwks.body.keys : [];
+  check("JWKS returns 200 with exactly one RS256 key", jwks.status === 200 && keys.length === 1 && keys[0]?.alg === "RS256",
     "status " + jwks.status + ", keys " + keys.length);
   const [key] = keys;
   check("JWKS key is not the legacy public key", key && key.n && key.n !== legacyN, "modulus compared, not printed");
   check("JWKS kid is not the legacy kid", key && key.kid && key.kid !== LEGACY_KID, "kid " + (key && key.kid));
-  if (expectedKid) check("JWKS kid equals EXPECTED_KID", key && key.kid === expectedKid, "kid " + (key && key.kid));
+  check("JWKS kid equals EXPECTED_KID", expectedKid && key && key.kid === expectedKid, "kid " + (key && key.kid));
   return results;
 }
 
