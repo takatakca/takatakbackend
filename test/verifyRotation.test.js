@@ -29,7 +29,7 @@ test("passes for a new key, new kid and matching revision", async () => {
 test("fails when the legacy key or kid is still served and the SHA differs", async () => {
   const legacy = createPublicKey(fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8"));
   const results = await verifyRotation({
-    baseUrl: "https://api.example.test", expectedSha: "abc123", legacyN,
+    baseUrl: "https://api.example.test", expectedSha: "abc123", expectedKid: "takatak-key", legacyN,
     fetchImpl: fakeFetch({
       "/health/live": ok({}), "/health/ready": ok({}), "/health/version": ok({ revision: "other" }),
       "/auth/well-known/jwks.json": ok({ keys: [jwkOf(legacy, "takatak-key")] }),
@@ -38,4 +38,19 @@ test("fails when the legacy key or kid is still served and the SHA differs", asy
   const failed = results.filter((r) => !r.ok).map((r) => r.name);
   assert.equal(failed.length, 3);
   assert.ok(results.every((r) => !String(r.detail).includes(legacyN)));
+});
+
+ test("matching revision on HTTP error and missing expected kid fail independently", async () => {
+  const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const results = await verifyRotation({
+    baseUrl: "https://api.example.test", expectedSha: "abc123", legacyN,
+    fetchImpl: fakeFetch({
+      "/health/live": ok({}), "/health/ready": ok({}),
+      "/health/version": { status: 503, body: { revision: "abc123" } },
+      "/auth/well-known/jwks.json": ok({ keys: [jwkOf(publicKey, "new-kid")] }),
+    }),
+  });
+  assert.deepEqual(results.filter(r => !r.ok).map(r => r.name), [
+    "/health/version revision equals EXPECTED_SHA", "JWKS kid equals EXPECTED_KID",
+  ]);
 });
