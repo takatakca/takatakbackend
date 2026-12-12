@@ -10,7 +10,7 @@ One page, in order. Every command is read-only or sends nothing unless stated. N
 | 4 | Archive preflight | `npm run check:archive -- <users.ndjson> <sessions.ndjson>` | issue categories, `nigerianRuleSimulation` counts | TK-BE-007 |
 | 5 | SMTP handshake | `node scripts/smtp-check.js` (sends nothing) | PASS | TK-BE-008 |
 | 6 | One real SMTP delivery | `SMTP_TEST_TO=<test mailbox> SMTP_CONFIRM_SEND=yes node scripts/smtp-check.js --send-test` | PASS + mail received (requires explicit Matt approval; step 7 also sends OTP) | TK-BE-008 / E |
-| 7 | Live refresh/logout | `BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js` (requires explicit Matt approval; sends OTP, interactive TTY, hidden input) | PASS/FAIL list | TK-BE-001, 016 |
+| 7 | Live refresh/logout | `BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> LIVE_AUTH_CONFIRM_SEND=yes node scripts/live-auth-check.js --send-otp` (Matt must explicitly approve this specific controlled account; both opt-ins required; interactive TTY, hidden input) | PASS/FAIL list | TK-BE-001, 016 |
 | 8 | Apply TK-BE-007 | per `docs/DECISIONS.md` (2026-12-11) after steps 3-4 numbers | counts reconcile | TK-BE-007 |
 | 9 | Upmind no-stored-password confirmation | confirm Upmind accepts a random initial password + reset | written yes/no | TK-BE-007 B |
 

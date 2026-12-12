@@ -2,8 +2,8 @@
 // Live refresh/logout check (docs/LIVE-AUTH-TEST-PROTOCOL.md). Owner-run, with ONE controlled
 // account whose mailbox the owner reads. Prints PASS/FAIL and HTTP status codes only: no token,
 // cookie, OTP or email address is ever printed or written to disk.
-//   BASE_URL=https://<confirmed-host> LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js
-// The 6-digit code that the login sends to that mailbox is typed at the prompt.
+//   BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> LIVE_AUTH_CONFIRM_SEND=yes node scripts/live-auth-check.js --send-otp
+// OTP delivery requires Matt's explicit approval for this controlled account and both explicit CLI/env opt-ins.
 const readline = require("node:readline");
 const { Writable } = require("node:stream");
 
@@ -19,9 +19,15 @@ function cookiesFrom(res) {
 }
 const cookieHeader = (jar) => Object.entries(jar).filter(([, v]) => v).map(([k, v]) => k + "=" + v).join("; ");
 
+function hasOtpOptIn(argv = process.argv, env = process.env) {
+  return Array.isArray(argv) && argv.includes("--send-otp") && env.LIVE_AUTH_CONFIRM_SEND === "yes";
+}
+
 async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
   const target = new URL(baseUrl);
-  if (target.protocol !== "https:" || target.username || target.password) throw new Error("HTTPS URL without credentials required");
+  if (target.origin !== "https://backend.takatak.ca" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
+    throw new Error("Only the approved production HTTPS origin is allowed");
+  }
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
   const call = async (method, route, { body, jar, token } = {}) => {
@@ -69,18 +75,27 @@ async function liveAuthTest({ baseUrl, email, readOtp, fetchImpl = fetch }) {
 
 if (require.main === module) {
   const { BASE_URL, LIVE_TEST_EMAIL } = process.env;
-  if (!BASE_URL || !LIVE_TEST_EMAIL) { console.error("BASE_URL and LIVE_TEST_EMAIL are required"); process.exit(1); }
-  if (!process.stdin.isTTY || !process.stderr.isTTY) { console.error("Interactive terminal required"); process.exit(1); }
-  const readOtp = () => new Promise((resolve) => {
-    if (!process.stdin.isTTY || !process.stderr.isTTY) { resolve(""); return; }
-    process.stderr.write("6-digit code sent to the controlled mailbox (hidden): ");
-    const muted = new Writable({ write(_chunk, _encoding, callback) { callback(); } });
-    const rl = readline.createInterface({ input: process.stdin, output: muted, terminal: true });
-    rl.question("", (a) => { rl.close(); process.stderr.write("\n"); resolve(a.trim()); });
-  });
-  liveAuthTest({ baseUrl: BASE_URL, email: LIVE_TEST_EMAIL, readOtp }).then((results) => {
-    for (const r of results) console.log((r.ok ? "PASS " : "FAIL ") + r.name + " - " + r.detail);
-    if (results.some((r) => !r.ok)) process.exitCode = 2;
-  }).catch(() => { console.error("Live auth test unavailable"); process.exitCode = 1; });
+  if (!hasOtpOptIn()) {
+    console.error("OTP sending is disabled; requires --send-otp and LIVE_AUTH_CONFIRM_SEND=yes after explicit Matt approval");
+    process.exitCode = 2;
+  } else if (!BASE_URL || !LIVE_TEST_EMAIL) {
+    console.error("BASE_URL and LIVE_TEST_EMAIL are required");
+    process.exitCode = 1;
+  } else if (!process.stdin.isTTY || !process.stderr.isTTY) {
+    console.error("Interactive terminal required");
+    process.exitCode = 1;
+  } else {
+    const readOtp = () => new Promise((resolve) => {
+      if (!process.stdin.isTTY || !process.stderr.isTTY) { resolve(""); return; }
+      process.stderr.write("6-digit code sent to the controlled mailbox (hidden): ");
+      const muted = new Writable({ write(_chunk, _encoding, callback) { callback(); } });
+      const rl = readline.createInterface({ input: process.stdin, output: muted, terminal: true });
+      rl.question("", (a) => { rl.close(); process.stderr.write("\n"); resolve(a.trim()); });
+    });
+    liveAuthTest({ baseUrl: BASE_URL, email: LIVE_TEST_EMAIL, readOtp }).then((results) => {
+      for (const r of results) console.log((r.ok ? "PASS " : "FAIL ") + r.name + " - " + r.detail);
+      if (results.some((r) => !r.ok)) process.exitCode = 2;
+    }).catch(() => { console.error("Live auth test unavailable"); process.exitCode = 1; });
+  }
 }
-module.exports = { liveAuthTest };
+module.exports = { liveAuthTest, hasOtpOptIn };
