@@ -1,5 +1,15 @@
 # Backend deployment — controlled release guide
 
+> **Current checkpoint — 2026-12-12 13:55 EST (GPT-6):** PR #34 auth-certification changes were merged to `main` as `6972dc5446df564f8429761833c1bbd43ebe17e7`. Exact push run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), job `150753791413`, completed SUCCESS: credential guard, npm install, syntax, 129/129 unit tests, disposable PostgreSQL 16 integration 1/1, local Compose startup and the three local health routes, cleanup. This workflow has only a test job; it does not deploy. The install reported 6 total dependency vulnerabilities (2 low, 4 high) across the full tree.
+>
+> No Coolify deployment was initiated or verified in this session. No authenticated Coolify service/deployment/log access or Coolify tool is available, the connected browser context is unavailable, and the GitHub deployment-list endpoint is unsupported by the current connector. The four public GETs (health/live, health/ready, health/version and JWKS) all failed before HTTP because this verifier could not resolve `backend.takatak.ca` (curl exit 6 / HTTP 000); no origin response, deployed SHA, TLS certificate or served JWKS KID was captured. This is limited to the verification path and does not prove a global DNS/origin outage. The 2026-12-07 operator receipts below are historical and are not evidence that current main is deployed.
+>
+> PR #33 remains open/draft at `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6`; its documented SMTP gate requires a real runtime handshake and one separately authorized delivery. No email is permitted, so do not merge it. Production DB audits/backup/archive reconciliation, KID consumer inventory and log archive/restore remain outstanding. Google Drive remains `DISABLED_BY_ADMIN`; no Drive sync is claimed. No production migration, reset, secret entry, payment, external message or deployment occurred. Matt's signature was not supplied; this is GPT-6 attribution, not a cryptographic signature.
+
+---
+
+# Backend deployment — controlled release guide
+
 > **Post-merge note — 2026-12-11:** documentation PR #30 was merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1` from parent `5070d2cee7f8aeb843b5880758f1f820d820b672`; PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The exact push CI for the resulting main SHA [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint. This was not a deployment action. The external/native Coolify trigger is not accessible from this session, so no claim is made about whether it rebuilt the live container. Confirm runtime SHA and Coolify logs with authorized read-only access.
 
 

@@ -1,3 +1,18 @@
+## 2026-12-12 13:55 EST — current checkpoint (GPT-6)
+
+- GitHub `main` is `6972dc5446df564f8429761833c1bbd43ebe17e7`, merge commit for PR #34 (auth certification guards). PR #34 merged with 11 files changed; it added dual OTP opt-in, exact production-origin restriction, and strict read-only rotation verifier assertions. No real OTP, email, reset, logout, secret access or production mutation was performed.
+- Exact post-merge GitHub Actions run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514) completed SUCCESS on this SHA; job `test` ID `150753791413`. Credential guard passed (110 files), npm install and syntax passed, unit suite 129/129, disposable PostgreSQL 16 integration 1/1, Compose startup and all three local health routes passed, cleanup passed. This is CI evidence only, not a Coolify deployment receipt.
+- `npm ci` reported 6 vulnerabilities in the full dependency tree (2 low, 4 high); this count is not a production-only audit. PR #33 is still open/draft at `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6`; its package-only Nodemailer 10 upgrade remains gated on the real runtime SMTP handshake and one explicitly authorized delivery. The current no-email instruction prohibits completing the delivery gate, so PR #33 remains unmerged.
+- Read-only GETs to `/health/live`, `/health/ready`, `/health/version`, and `/auth/well-known/jwks.json` returned curl exit 6 / HTTP 000 because this verifier could not resolve `backend.takatak.ca`. No origin HTTP response, live SHA, TLS result or JWKS kid was obtained. This is evidence about this verifier environment only; do not infer a global DNS or origin outage.
+- No Coolify connector or authenticated deployment/service-log access is available in this session; the connected-browser context is also unavailable. The GitHub workflow contains only a `test` job, not a deployment job. Whether an external auto-deploy occurred after the merge is unknown; no deployment is claimed or was initiated here. GitHub repository rulesets query returned an empty list; classic branch-protection read returned 403, so current required-check enforcement could not be confirmed.
+- PostgreSQL production backup, SELECT-only audit role, original users/sessions NDJSON archive and reconciliation are still absent. TK-BE-007 historical phone mapping and Upmind no-stored-password confirmation remain prerequisites before any migration. Full JWKS consumer inventory and log archive/restore evidence remain outstanding. No production migration or account changes.
+- Google Drive connector remains `DISABLED_BY_ADMIN` / `NOT_AVAILABLE` / `installed=false`; no Drive read, write or sync is possible. No alternate provider was used.
+- Operational limits honored: no email/OTP/SMS, RESET, purchase/payment, secret or verification-code entry, logout, production DB change, external send, deployment or cryptographic key operation. Matt's signature was not supplied or represented. This entry is attributed to GPT-6 and is not a cryptographic signature.
+
+Status: **BLOCKED — NOT 100% LIVE VERIFIED.** Next: obtain authorized read-only Coolify service/deployment/log evidence and a working independent public probe path; then complete authorized PG backup/audits/archive reconciliation and the remaining owner gates. Do not weaken or bypass the SMTP no-send rule.
+
+---
+
 ## 2026-12-11 — post-merge checkpoint
 
 - Main received documentation-only PR #30 as merge commit `33dbf779888efefa0c77d9e2a830f0ce1975cca1` (parent `5070d2cee7f8aeb843b5880758f1f820d820b672`). Exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) SUCCESS.

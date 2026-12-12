@@ -1,3 +1,21 @@
+## 2026-12-12 13:55 EST — updated LIVE blockers (GPT-6)
+
+| Priority | Task | Exact closure evidence | Current state |
+|---|---|---|---|
+| P0 | Verify actual Coolify deployment | Authorized read-only service/repo/branch/deployed SHA/rollback target and clean deployment logs; live health/version/JWKS responses tied to approved SHA/KID | BLOCKED: no Coolify API/access; this verifier's four GETs fail pre-HTTP due local DNS resolution; external deploy/auto-deploy status unknown |
+| P0 | Production PostgreSQL and historical-account reconciliation | Verified PG16 backup, dedicated SELECT-only role, audit:sessions/phones/cutover reports, original users/sessions NDJSON archive preflight and reconciled counts/ownership | BLOCKED: inputs/access absent; no migration or write |
+| P0 | SMTP dependency gate (PR #33) | No-send TLS/AUTH handshake PASS on actual SMTP runtime; then one real delivery receipt with separate item-specific Matt authorization | BLOCKED: no runtime access; no email permitted. Keep PR #33 draft/unmerged |
+| P0 | Controlled auth acceptance | Controlled non-customer test identity and approved live flow on verified SHA; OTP/dashboard/refresh/logout evidence | BLOCKED: OTP delivery prohibited; no reset/logout performed |
+| P0 | Signing-key/JWKS consumers | Full code/non-code/partner consumer inventory, independently approved KID, live JWKS match and migration receipt | BLOCKED: consumer list and live JWKS unavailable; do not remove fallback or retire legacy routes |
+| P1 | TK-BE-007 migration decisions | Real archive/database counts; per-record 0→+234 mapping with zero collisions; Upmind confirms random initial password flow; backup before any reversible-password purge | BLOCKED: archive, database and written provider confirmation absent |
+| P1 | Operational log retention | Owner-selected destination, retention, encryption, least-privilege access, backup and tested restore receipt | BLOCKED: no destination/policy/restore evidence |
+| P1 | Google Drive continuity | Administrator re-enables Google Drive connector, then authorized read/write and sync receipt | BLOCKED: connector `DISABLED_BY_ADMIN`, installation `NOT_AVAILABLE` |
+| P1 | Main branch protection | Confirm and enforce required Backend CI check through authorized repository administration | UNKNOWN: repo rulesets list empty; classic protection endpoint returns 403 in this connector |
+
+Current main parent SHA for this checkpoint: `6972dc5446df564f8429761833c1bbd43ebe17e7`; exact post-merge Backend CI [#419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514) SUCCESS (129/129 unit tests; PG16 1/1; Compose smoke). PR #34 is merged; PR #33 remains draft. CI is not a production deployment receipt. Follow `docs/OWNER-RUNBOOK.md` and preserve all no-send/no-reset restrictions.
+
+---
+
 ## 2026-12-11 — post-merge note
 
 - Documentation PR #30 is merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`; its exact PR CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The push CI for this merge [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint; verify its completed result.

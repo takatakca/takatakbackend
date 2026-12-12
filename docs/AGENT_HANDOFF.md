@@ -1,3 +1,18 @@
+## 2026-12-12 13:55 EST — continuation after PR #34 merge (GPT-6)
+
+- **Last completed:** PR #34 merged to `main`; merge SHA `6972dc5446df564f8429761833c1bbd43ebe17e7`. Exact post-merge run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), job `150753791413`, completed SUCCESS. Unit tests 129/129; disposable PostgreSQL 16 integration 1/1; tracked-secret guard, syntax, Compose startup, three local health routes and cleanup succeeded.
+- **Current task:** independently verify the actual production runtime and close owner/runtime gates. Do not confuse the successful disposable CI stack with production.
+- **Paths changed by this checkpoint:** `WORKLOG.md`, `docs/AGENT_HANDOFF.md`, `docs/PROJECT_STATUS.md`, `docs/TASK_QUEUE.md`, `docs/DEPLOYMENT.md`. Documentation only; no application source, runtime configuration or secrets changed.
+- **Preceding pushed SHA:** `6972dc5446df564f8429761833c1bbd43ebe17e7`. Current main after this note is the new child commit; retrieve with `git fetch origin && git rev-parse origin/main` and verify its exact push CI before relying on it.
+- **Exact CI:** [run 49012163514](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), completed SUCCESS on parent SHA `6972dc5446df564f8429761833c1bbd43ebe17e7`. The workflow has one test job and no deployment job. `npm ci` reports 6 vulnerabilities across the full dependency tree (2 low, 4 high).
+- **PR state:** #34 merged; sole open PR #33 remains draft, head `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6`, waiting on runtime SMTP handshake and a separately authorized real delivery. Do not merge under the present no-email instruction.
+- **Live evidence:** the four public GETs to health/live, health/ready, health/version and JWKS fail in this verifier before HTTP (curl 6 / HTTP 000 / hostname resolution). No production response, TLS proof, live SHA or served key ID was obtained; this is not a diagnosis of global DNS/origin failure.
+- **Access/blockers:** no Coolify service/deployment/log API or authenticated runtime access; browser extension context unavailable. Google Drive is `DISABLED_BY_ADMIN` / `NOT_AVAILABLE`; no read/write/sync. PostgreSQL backup, SELECT-only audit role, original NDJSON archive and reconciliation, historical phone/Upmind decisions, complete JWKS consumer inventory and log archive/restore proof remain absent. Classic main branch protection read returned 403; repo rulesets list returned empty.
+- **Next exact command/evidence:** acquire authorized read-only Coolify application/service/deployment/log receipt (service, repo, branch, deployed SHA, rollback target); independently GET health/live, health/ready, health/version HTTP 200 with SHA = approved main, and JWKS with independently approved KID. Only then proceed to verified PG16 backup, separate SELECT-only audits and original archive reconciliation. No production write, migration, deployment or provider operation until its prerequisites exist.
+- **Safety:** no email/OTP/SMS, RESET, payment, secret/code entry, logout, production data change, deployment or migration. Matt's signature remains reserved and was not supplied. GPT-6 attribution only; not a cryptographic signature.
+
+---
+
 ## 2026-12-11 — post-merge documentation checkpoint
 
 - PR #30 was squash-merged into main as `33dbf779888efefa0c77d9e2a830f0ce1975cca1`, parent main `5070d2cee7f8aeb843b5880758f1f820d820b672`; exact PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) completed SUCCESS.
