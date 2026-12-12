@@ -37,8 +37,15 @@ test("a server that does not rotate or revoke fails the check", async () => {
     if (route === "/auth/refresh") return json(200, { token: "a2" }, ["refresh_token=r1"]);
     return json(200, {});
   };
-  const results = await liveAuthTest({ allowOtp: true, baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "1", fetchImpl: bad });
-  assert.ok(results.some((r) => !r.ok));
+  const results = await liveAuthTest({ allowOtp: true, baseUrl: "https://backend.takatak.ca", email: "c@x.test", readOtp: async () => "123456", fetchImpl: bad });
+  const byName = new Map(results.map(r => [r.name, r.ok]));
+  assert.equal(byName.get("verify-otp 200 with access token, sid and refresh cookie"), true);
+  assert.equal(byName.get("refresh 200 with a new access token"), true);
+  assert.equal(byName.get("refresh cookie rotated"), false);
+  assert.equal(byName.get("replaying the old refresh cookie is refused (401)"), false);
+  assert.equal(byName.get("logout 200"), true);
+  assert.equal(byName.get("refresh after logout is refused (401)"), false);
+  assert.equal(byName.get("old access token after logout is refused (401)"), false);
 });
 
 test("HTTP target is rejected before any request", async () => { await assert.rejects(liveAuthTest({allowOtp:true,baseUrl:"http://backend.takatak.ca",fetchImpl:async()=>assert.fail("network")}), /approved production HTTPS origin/); });
