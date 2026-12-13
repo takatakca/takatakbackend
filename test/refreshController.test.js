@@ -2,9 +2,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const Session = require("../models/Session");
 const User = require("../models/User");
@@ -31,15 +28,11 @@ test("refresh rotates only after valid secret, user check, and successful RS256 
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
     publicKeyEncoding: { type: "spki", format: "pem" },
   });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "takatak-refresh-"));
-  const keyFile = path.join(dir, "private.pem");
-  fs.writeFileSync(keyFile, privateKey, { mode: 0o600 });
-  const oldPath = process.env.PRIVATE_KEY_PATH;
-  process.env.PRIVATE_KEY_PATH = keyFile;
+  const previous = process.env.JWT_PRIVATE_KEY;
+  process.env.JWT_PRIVATE_KEY = privateKey;
   t.after(() => {
-    if (oldPath === undefined) delete process.env.PRIVATE_KEY_PATH;
-    else process.env.PRIVATE_KEY_PATH = oldPath;
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (previous === undefined) delete process.env.JWT_PRIVATE_KEY;
+    else process.env.JWT_PRIVATE_KEY = previous;
   });
 
   const sid = "11111111-1111-4111-8111-111111111111";
@@ -67,7 +60,7 @@ test("refresh rotates only after valid secret, user check, and successful RS256 
   t.mock.method(Session, "findOneAndUpdate", async (filter, changes) => {
     writes++;
     assert.equal(filter._id, sid);
-    assert.equal(filter.refreshHash, session.refreshHash);
+    assert.ok(filter.refreshHash === session.refreshHash);
     if (!permitRotation) return null;
     session.refreshHash = changes.$set.refreshHash;
     session.expiresAt = changes.$set.expiresAt;
@@ -97,10 +90,10 @@ test("refresh rotates only after valid secret, user check, and successful RS256 
   assert.equal(decoded.sid, sid);
   assert.equal(decoded.sub, userId);
   const nextToken = success.cookies.find(cookie => cookie.name === "refresh_token");
-  assert.ok(nextToken);
+  assert.ok(Boolean(nextToken));
   assert.equal(nextToken.options.httpOnly, true);
-  assert.notEqual(nextToken.value, firstToken);
-  assert.equal(hashToken(nextToken.value), session.refreshHash);
+  assert.ok(nextToken.value !== firstToken);
+  assert.ok(hashToken(nextToken.value) === session.refreshHash);
 
   const replay = await call(firstToken);
   assert.equal(replay.statusCode, 401);
@@ -117,7 +110,7 @@ test("refresh rotates only after valid secret, user check, and successful RS256 
 
   // An invalid signing key is detected BEFORE the refresh credential is rotated.
   permitRotation = true;
-  process.env.PRIVATE_KEY_PATH = path.join(dir, "missing.pem");
+  delete process.env.JWT_PRIVATE_KEY;
   const signingFailure = await call(nextToken.value);
   assert.equal(signingFailure.statusCode, 500);
   assert.equal(signingFailure.cookies.length, 0);

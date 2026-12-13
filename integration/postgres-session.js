@@ -137,10 +137,11 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   assert.equal((await fetch(base + "/health/ready")).status, 200);
   const registered = await post("/auth/register", {
     email, username: "customer", firstName: "Customer", lastName: "Test",
-    phone: "+15145550101", password: randomBytes(24).toString("hex"),
+    phone: "(514) 555-0101", password: randomBytes(24).toString("hex"),
   });
   assert.equal(registered.status, 201);
   const { userId } = await registered.json();
+  assert.equal((await Users.findById(userId)).phone, "+15145550101");
   assert.ok(otp);
   const verifications = await Promise.all([post("/auth/verify-otp", { email, otp }), post("/auth/verify-otp", { email, otp })]);
   assert.equal(verifications.filter(response => response.status === 200).length, 1);
@@ -170,9 +171,22 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   const refreshed = rotations.find(response => response.status === 200);
   assert.equal(refreshed.status, 200);
   const rotatedCookies = cookies(refreshed);
-  assert.notEqual(rotatedCookies, originalCookies);
+  assert.ok(rotatedCookies !== originalCookies);
   const { accessToken } = await refreshed.json();
+  const refreshedClaims = jwt.verify(accessToken, createPublicKey({ key, format: "jwk" }), {
+    algorithms: ["RS256"], issuer: process.env.ISSUER,
+  });
+  assert.equal(refreshedClaims.sub, userId);
+  assert.ok(claims.jti && refreshedClaims.jti && claims.jti !== refreshedClaims.jti);
+  assert.ok(refreshedClaims.sid === claims.sid);
+  assert.equal(refreshedClaims.email, email);
+  assert.equal(refreshedClaims.role, claims.role);
   assert.equal((await dashboard(accessToken)).status, 200);
+  const listed = await fetch(base + "/user/sessions", {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(listed.status, 200);
+  assert.ok((await listed.json()).sessions.some(s => s.current && s.id === claims.sid));
   assert.equal((await post("/auth/refresh", {}, { cookie: originalCookies })).status, 401);
   const logout = await post("/auth/logout", {}, { authorization: "Bearer " + accessToken });
   assert.equal(logout.status, 200);

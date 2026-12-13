@@ -1,14 +1,13 @@
 # Signing-key rotation plan (issue #2)
 
-Status (2026-12-07): **rotation deployed; key file removed from the tree by this PR.** The new RSA-2048 pair (kid `takatak-2026-12`) is live in the Coolify environment variables since 2026-12-07 and the JWKS serves only the new `kid`; `keys/private.pem` is deleted by this PR (owner approval 'oui à tous', 2026-12-07 17:02 EST). Git history still holds the old key: it stays compromised forever; history rewriting is a separate owner decision. Issue #2 shows state `closed` (reason `not_planned`, closed by `takatakca` on 2026-11-29) but nothing in the repository or the CI guard shows a rotation; closing the issue did not remove the risk. The owner decides whether to reopen it. No key material appears in this document or must ever appear in Git, logs, PRs or chat.
+**2026-12-13 UTC — Signed by Codex.** The old private file was removed in `c1420af`. The old key remains in Git history and must never be used. The public endpoint served the single expected key ID `takatak-2026-12` with a different modulus on revision `8e3614626d84`. No private material was read from the host. The deployment of the stricter source requirements below remains to be verified.
 
-## How the backend uses the key (verified in source)
+## Current key sources
 
-- Signing: `controller/authSession.js` signs RS256 access tokens with `loadPrivateKey()` (`JWT_PRIVATE_KEY`, else `PRIVATE_KEY_PATH`), header `kid` = `JWT_KEY_ID` (default `takatak-key`), lifetime `ACCESS_TTL` (default **1h**), issuer `ISSUER`.
-- Verifying: `middleware/authMiddleware.js` verifies with `loadPublicKey()` — **one** public key only (`JWT_PUBLIC_KEY`, else `PUBLIC_KEY_PATH`, else the bundled `keys/public.pem` as last fallback). There is no multi-key (overlap) support: after the switch, access tokens signed by the old key stop verifying.
-- Refresh tokens are opaque random values stored as SHA-256 in PostgreSQL; they do **not** depend on the signing key. After a cutover, clients lose at most one access token (≤ 1 h) and recover by refreshing.
-- JWKS: `GET /auth/well-known/jwks.json` (`getJwks`, `controller/Auth.js`) is built from the configured public key and is not cached stale; external verifiers pick the new key by `kid`.
-- Guards: `npm run check:release` fails production when the private/public key is missing or points at the bundled files; CI's `check-tracked-secrets` pins the legacy blob and keeps failing for any new PEM private-key header.
+- Sign-in and renewal use `JWT_PRIVATE_KEY` exclusively, with no private file fallback.
+- Verification and JWKS require `JWT_PUBLIC_KEY` or an explicitly mounted SPKI public file. The preflight compares the pair, its strength and the retired public key. The repository public key is used only for this comparison and rotation tests.
+- Refresh credentials use SHA-256 digests, independent of the signing key. Historical bcrypt digests transition on successful renewal.
+- The tracked-file check covers literal and base64-encoded private PEM headers. Keep all signing material outside Git.
 
 ## Owner-held steps (an agent must not do 1–3)
 
@@ -27,7 +26,7 @@ Status (2026-12-07): **rotation deployed; key file removed from the tree by this
 
 Run step 6 against the confirmed URL, and prepare the step 7 PR. Not before: removing the file earlier would break an unidentified live deployment that still falls back to the bundled public key.
 
-## Prepared change list for step 7 (do not apply before step 6 is green)
+## Historical step 7 plan, superseded by the current key sources above
 
 Exact edits for the later PR, found by searching the tree on main 957f971:
 

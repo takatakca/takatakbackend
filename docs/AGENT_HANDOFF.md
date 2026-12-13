@@ -1,3 +1,13 @@
+## 2026-12-13 UTC — Refresh and dashboard release
+
+Parent `abc2fd4`. Changes cover `controller/{authSession,refreshController,userDashboard}.js`, signing, phone and Upmind helpers, release scripts, tests and documentation. The PostgreSQL 16 test uses disposable data and simulated mail. Check with `npm test`, `npm run test:postgres` on isolated loopback PostgreSQL and `node scripts/check-tracked-secrets.js`.
+
+At 01:53 UTC the production API identified itself as `8e3614626d84`. Public health and JWKS checks passed for that earlier commit. The V1 dashboard requires a signed-in user. To verify delivery after merge, fetch origin and compare the entire revision with `git rev-parse origin/main` using the read-only procedure in DEPLOYMENT.md. No customer account action, email, SMS, payment, migration or reset. Keep the SMTP upgrade on its separate review path.
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
 ## 2026-12-12 13:55 EST — continuation after PR #34 merge (GPT-6)
 
 - **Last completed:** PR #34 merged to `main`; merge SHA `6972dc5446df564f8429761833c1bbd43ebe17e7`. Exact post-merge run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), job `150753791413`, completed SUCCESS. Unit tests 129/129; disposable PostgreSQL 16 integration 1/1; tracked-secret guard, syntax, Compose startup, three local health routes and cleanup succeeded.

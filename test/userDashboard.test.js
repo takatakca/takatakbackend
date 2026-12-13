@@ -27,7 +27,7 @@ function loadDashboardWithStubs(t, user, { orders = [], invoices = [], tickets =
     t.mock.method(upmind, method, async clientId => {
       clientCalls++;
       assert.equal(clientId, "client-owner");
-      if (fail) throw new Error("Simulated invalid provider page");
+      if (fail === true || fail === method) throw new Error("Simulated invalid provider page");
       return result;
     });
   }
@@ -91,4 +91,19 @@ test("Upmind transport or incomplete page error produces unknown totals, not zer
   assert.equal(res.body.summary.totalInvoices, null);
   assert.equal(res.body.summary.unpaidInvoices, null);
   assert.equal(res.body.summary.activeTickets, null);
+});
+
+test("unavailable invoices preserve confirmed orders, ticket count and section status", async t => {
+  const { handler } = loadDashboardWithStubs(t, { ...account, lastName: null }, {
+    orders: [{ status: "active", product: "Hosting" }], fail: "getInvoices",
+  });
+  const res = response();
+  await handler(authenticated, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.user.name, "Test");
+  assert.equal(res.body.integrationStatus, "partial");
+  assert.equal(res.body.integrationsAvailable, false);
+  assert.deepEqual(res.body.sections, { orders: "available", invoices: "unavailable", tickets: "available" });
+  assert.deepEqual(res.body.summary, { totalOrders: 1, totalInvoices: null, unpaidInvoices: null, activeTickets: 0 });
+  assert.deepEqual(res.body.activeProducts, ["Hosting"]);
 });

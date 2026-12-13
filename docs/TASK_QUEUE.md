@@ -1,3 +1,11 @@
+## 2026-12-13 UTC — Next verification
+
+Compare the release on Coolify with the merged commit, check the public routes again and confirm the private dashboard and refresh using a controlled authenticated session. Keep real email, SMS, logout, historical phone conversion, archive import and resets out of this verification. Backup and read-only reconciliation, external key consumers and a provider-backed Upmind check remain open.
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
 ## 2026-12-12 13:55 EST — updated LIVE blockers (GPT-6)
 
 | Priority | Task | Exact closure evidence | Current state |

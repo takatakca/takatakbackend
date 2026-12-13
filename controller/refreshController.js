@@ -1,29 +1,18 @@
 "use strict";
-const jwt = require("jsonwebtoken");
 const Session = require("../models/Session");
 const User = require("../models/User");
 const { getCredential } = require("../utils/requestCredentials");
-const { loadPrivateKey } = require("../utils/signingKeys");
+const { signAccessToken, setSessionCookies, cookieOptions, REFRESH_MAX_AGE } = require("./authSession");
 const { verifyTokenHash, randomToken, hashToken } = require("../utils/tokenHelpers");
 
-const ACCESS_TTL = process.env.ACCESS_TTL || "1h";
-const configuredDays = Number.parseInt(process.env.REFRESH_TTL_DAYS || "30", 10);
-const REFRESH_TTL_DAYS = Number.isInteger(configuredDays) && configuredDays > 0 ? configuredDays : 30;
-const refreshMaxAge = REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000;
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-};
-
 async function refreshTokenHandler(req, res) {
+  res.set("Cache-Control", "no-store");
   try {
     // Refresh must work even after the short-lived access JWT has expired.
     const sid = getCredential(req, "sid");
     const token = getCredential(req, "refresh_token");
-    if (typeof sid !== "string" || !/^[0-9a-f-]{36}$/i.test(sid) ||
-        typeof token !== "string" || token.length > 256) {
+    if (typeof sid !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid) ||
+        typeof token !== "string" || !token.trim() || token.length > 256) {
       return res.status(401).json({ error: "Invalid refresh credentials" });
     }
 
@@ -35,8 +24,8 @@ async function refreshTokenHandler(req, res) {
     const now = new Date();
     if (session.expiresAt <= now) {
       await Session.deleteOne({ _id: sid, expiresAt: { $lte: now } });
-      res.clearCookie("sid", cookieOptions);
-      res.clearCookie("refresh_token", cookieOptions);
+      res.clearCookie("sid", cookieOptions());
+      res.clearCookie("refresh_token", cookieOptions());
       return res.status(401).json({ error: "Session expired" });
     }
 
@@ -48,38 +37,32 @@ async function refreshTokenHandler(req, res) {
     }
 
     // A valid refresh secret does not authorize a deleted or disabled account.
-    const user = await User.findById(session.userId).select("isVerified");
+    const user = await User.findById(session.userId).select("isVerified role email");
     if (!user || !user.isVerified) {
       return res.status(401).json({ error: "User not active" });
     }
 
     // Sign before mutating the database. Invalid signing configuration must
     // not consume the user's existing valid refresh token.
-    const privateKey = loadPrivateKey();
-    const accessToken = jwt.sign(
-      { sub: String(session.userId), sid: session._id },
-      privateKey,
-      { algorithm: "RS256", keyid: process.env.JWT_KEY_ID || "takatak-key", expiresIn: ACCESS_TTL, issuer: process.env.ISSUER || "https://takatak.ca" }
-    );
+    const accessToken = signAccessToken({ ...user, _id: session.userId }, session._id);
     const newRefreshToken = randomToken(48);
     const nextHash = hashToken(newRefreshToken);
 
     // Compare-and-swap prevents two requests from silently overwriting one another.
+    const rotationTime = new Date();
     const rotated = await Session.findOneAndUpdate(
-      { _id: sid, revoked: false, refreshHash: session.refreshHash, expiresAt: { $gt: now } },
-      { $set: { refreshHash: nextHash, lastActivity: now, expiresAt: new Date(now.getTime() + refreshMaxAge) } },
+      { _id: sid, userId: session.userId, revoked: false, refreshHash: session.refreshHash, expiresAt: { $gt: rotationTime } },
+      { $set: { refreshHash: nextHash, lastActivity: rotationTime, expiresAt: new Date(rotationTime.getTime() + REFRESH_MAX_AGE) } },
       { new: true }
     );
     if (!rotated) {
       return res.status(401).json({ error: "Session already rotated or expired" });
     }
 
-    res.cookie("sid", rotated._id, { ...cookieOptions, maxAge: refreshMaxAge });
-    res.cookie("refresh_token", newRefreshToken, { ...cookieOptions, maxAge: refreshMaxAge });
-    res.set("Cache-Control", "no-store");
+    setSessionCookies(res, rotated._id, newRefreshToken);
     return res.json({ accessToken });
-  } catch (err) {
-    console.error("Refresh failed:", err.message);
+  } catch {
+    console.error("Refresh failed");
     return res.status(500).json({ error: "Internal server error" });
   }
 }
