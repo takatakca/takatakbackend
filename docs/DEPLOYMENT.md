@@ -1,5 +1,16 @@
 ## 2026-12-13 UTC — Independent public HTTPS check
 
+## 2026-12-13 — Fresh verifier check after PR #35
+
+Current GitHub main is 02bb7debd52a7983688f2b7b125d50827a2f2f83; post-merge CI #422 / run 49099607259 succeeded (136/136 unit tests, PostgreSQL 1/1, Compose health smoke and cleanup). This is not a deployment receipt.
+
+Fresh read-only GET probes to https://backend.takatak.ca/health/live, /health/ready, /health/version and /auth/well-known/jwks.json each fail in this verifier before HTTP: curl exit 6 / HTTP 000 / Could not resolve host: backend.takatak.ca. getent ahostsv4 returns no address (exit 2). Direct DNS/HTTPS checks to unrelated public hosts also failed from this container; therefore the observation is verifier-network reachability, not an origin outage diagnosis.
+
+No authenticated Coolify connector/API exists in this session; no Coolify browser tab was available, and Browser reports an originating-context restriction. Latest issue #7 operator receipt #7664106943 at 02:05:20 UTC reports runtime 8e3614626d84, older than current main. No post-merge runtime SHA receipt found. Drive stays DISABLED_BY_ADMIN / NOT_AVAILABLE; PR #33 stays OPEN/DRAFT behind its SMTP gate (no SMTP test/email done).
+
+The next deployment-verification step is an authorized read-only Coolify service/deployment record showing app/service, repository, branch, deployed SHA and rollback target, followed by live /health/version and JWKS GETs from a resolver-capable network. Do not deploy, change SOURCE_COMMIT, or alter secrets merely to make the version endpoint match.
+
+
 At 01:53 UTC `https://backend.takatak.ca` returned 200 for [/health/live](https://backend.takatak.ca/health/live), [/health/ready](https://backend.takatak.ca/health/ready), [/health/version](https://backend.takatak.ca/health/version) and [JWKS](https://backend.takatak.ca/auth/well-known/jwks.json). Revision `8e3614626d84` resolves to the merge of #22. The seven checks passed against that revision, including a single RS256 signing key with the documented identifier and a different modulus from the retired key. `GET /user/dashboard` without credentials returned 401. [V1 dashboard](https://takatak.ca/dashboard) redirected to sign-in. This establishes public reachability. No Coolify control-plane receipt or authenticated dashboard proof was obtained.
 
 After promotion compare with current main, using the separately approved public key identifier.
