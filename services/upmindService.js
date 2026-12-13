@@ -27,15 +27,17 @@ function requireUpmindSettings() {
 
 // A search response can be fuzzy or incomplete: never link a wrong customer.
 function findExactClientMatch(candidates, email, brandId) {
-  if (!Array.isArray(candidates) || !email || !brandId) return null;
+  if (!Array.isArray(candidates) || typeof email !== "string" || !email.trim() || !brandId) return null;
   const expectedEmail = String(email).trim().toLowerCase();
   const expectedBrand = String(brandId);
   const matches = candidates.filter(record =>
-    record && isValidClientId(record.id) &&
-    String(record.email || "").trim().toLowerCase() === expectedEmail &&
-    String(record.brand_id ?? record.brand?.id ?? "") === expectedBrand
+    record && typeof record.email === "string" &&
+    record.email.trim().toLowerCase() === expectedEmail &&
+    [record.brand_id, record.brand?.id].some(id => id != null) &&
+    [record.brand_id, record.brand?.id].every(id => id == null ||
+      ((typeof id === "string" || typeof id === "number") && String(id) === expectedBrand))
   );
-  return matches.length === 1 ? matches[0] : null;
+  return matches.length === 1 && isValidClientId(matches[0].id) ? matches[0] : null;
 }
 
 function isValidClientId(clientId) {
@@ -101,7 +103,7 @@ async function createClient(user, plainPassword) {
     });
     return res.data;
   } catch (err) {
-    console.error("Upmind client creation failed:", err.response?.status || err.code || err.message);
+    console.error("Upmind client creation failed:", err.response?.status || "request failed");
     throw new Error("Failed to create Upmind client");
   }
 }
@@ -131,7 +133,7 @@ async function getOrders(clientId) {
     }));
   } catch (err) {
     // Do not turn transport errors into misleading empty account data.
-    console.error("Upmind orders unavailable:", err.response?.status || err.code || err.message);
+    console.error("Upmind orders unavailable:", err.response?.status || "request failed");
     throw new Error("Upmind orders unavailable");
   }
 }
@@ -150,7 +152,7 @@ async function getInvoices(clientId) {
       items: inv.items?.map(i => i.description) || [],
     }));
   } catch (err) {
-    console.error("Upmind invoices unavailable:", err.response?.status || err.code || err.message);
+    console.error("Upmind invoices unavailable:", err.response?.status || "request failed");
     throw new Error("Upmind invoices unavailable");
   }
 }
@@ -166,7 +168,7 @@ async function getTickets(clientId) {
       lastReplyAt: ticket.last_reply_at,
     }));
   } catch (err) {
-    console.error("Upmind tickets unavailable:", err.response?.status || err.code || err.message);
+    console.error("Upmind tickets unavailable:", err.response?.status || "request failed");
     throw new Error("Upmind tickets unavailable");
   }
 }
@@ -244,7 +246,7 @@ async function ensureUpmindClient(user) {
     user.encryptedPassword = undefined;
     user.upmindRetryNeeded = false;
   } catch (err) {
-    console.error("Upmind association pending review:", err.message);
+    console.error("Upmind association pending review");
     user.upmindRetryNeeded = true;
     if (lease) {
       try {

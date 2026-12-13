@@ -3,7 +3,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const Session = require("../models/Session");
@@ -47,29 +46,23 @@ test("PEM from an environment variable is accepted plain, \\n-escaped or base64"
   assert.throws(() => decodePem("not a key", "JWT_PRIVATE_KEY"), /JWT_PRIVATE_KEY must contain a PEM key/);
 });
 
-test("inline keys take precedence over key files; missing private key fails without leaking", t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "takatak-keys-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const other = keyPair();
-  const privatePath = path.join(dir, "private.pem");
-  const publicPath = path.join(dir, "public.pem");
-  fs.writeFileSync(privatePath, other.privateKey, { mode: 0o600 });
-  fs.writeFileSync(publicPath, other.publicKey, { mode: 0o600 });
+test("signing requires an injected key and never reads a file", () => {
+  const env = {
+    JWT_PRIVATE_KEY: pair.privateKey,
+    JWT_PUBLIC_KEY: pair.publicKey,
+    PRIVATE_KEY_PATH: "ignored.pem",
+    PUBLIC_KEY_PATH: "ignored.pem",
+  };
+  assert.ok(loadPrivateKey(env).trim() === pair.privateKey.trim());
+  assert.ok(loadPublicKey(env).trim() === pair.publicKey.trim());
+  for (const value of [undefined, "", "  "]) {
+    assert.throws(() => loadPrivateKey({ ...env, JWT_PRIVATE_KEY: value }), /JWT_PRIVATE_KEY is not configured/);
+  }
+});
 
-  const env = { JWT_PRIVATE_KEY: pair.privateKey, JWT_PUBLIC_KEY: pair.publicKey,
-    PRIVATE_KEY_PATH: privatePath, PUBLIC_KEY_PATH: publicPath };
-  assert.equal(loadPrivateKey(env).trim(), pair.privateKey.trim());
-  assert.equal(loadPublicKey(env).trim(), pair.publicKey.trim());
-
-  // Mounted files still work for hosts that use them.
-  assert.equal(loadPrivateKey({ PRIVATE_KEY_PATH: privatePath }), other.privateKey);
-  assert.equal(loadPublicKey({ PUBLIC_KEY_PATH: publicPath }), other.publicKey);
-
-  // The legacy bundled public key stays the last verifier fallback until rotation.
-  const bundled = fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8");
-  assert.equal(loadPublicKey({}), bundled);
-
-  assert.throws(() => loadPrivateKey({ JWT_PRIVATE_KEY: "  " }), /JWT_PRIVATE_KEY \(or PRIVATE_KEY_PATH\) is not configured/);
+test("verification requires an explicit public key and rejects signing material", () => {
+  assert.throws(() => loadPublicKey({ NODE_ENV: "production" }), /JWT_PUBLIC_KEY/);
+  assert.throws(() => loadPublicKey({ JWT_PUBLIC_KEY: pair.privateKey }), /SPKI public key/);
 });
 
 test("app signs, refreshes from cookies only, verifies and publishes JWKS using env keys alone", async t => {
@@ -112,7 +105,7 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   const decoded = jwt.verify(accessToken, pair.publicKey, { algorithms: ["RS256"], issuer: "https://takatak.ca", complete: true });
   assert.equal(decoded.header.kid, "takatak-env-2026");
   assert.equal(decoded.payload.sub, userId);
-  assert.match(refreshed.headers.get("set-cookie"), /refresh_token=/);
+  assert.ok(refreshed.headers.get("set-cookie")?.includes("refresh_token="));
 
   // The verifier reads JWT_PUBLIC_KEY, not keys/public.pem.
   const logout = await fetch(base + "/auth/logout", {

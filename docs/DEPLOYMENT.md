@@ -1,3 +1,18 @@
+## 2026-12-13 UTC — Independent public HTTPS check
+
+At 01:53 UTC `https://backend.takatak.ca` returned 200 for [/health/live](https://backend.takatak.ca/health/live), [/health/ready](https://backend.takatak.ca/health/ready), [/health/version](https://backend.takatak.ca/health/version) and [JWKS](https://backend.takatak.ca/auth/well-known/jwks.json). Revision `8e3614626d84` resolves to the merge of #22. The seven checks passed against that revision, including a single RS256 signing key with the documented identifier and a different modulus from the retired key. `GET /user/dashboard` without credentials returned 401. [V1 dashboard](https://takatak.ca/dashboard) redirected to sign-in. This establishes public reachability. No Coolify control-plane receipt or authenticated dashboard proof was obtained.
+
+After promotion compare with current main, using the separately approved public key identifier.
+
+```sh
+git fetch origin main
+BASE_URL=https://backend.takatak.ca EXPECTED_SHA="$(git rev-parse origin/main)" EXPECTED_KID="$APPROVED_KID" node scripts/verify-rotation.js
+```
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
 # Backend deployment — controlled release guide
 
 > **Current checkpoint — 2026-12-12 13:55 EST (GPT-6):** PR #34 auth-certification changes were merged to `main` as `6972dc5446df564f8429761833c1bbd43ebe17e7`. Exact push run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), job `150753791413`, completed SUCCESS: credential guard, npm install, syntax, 129/129 unit tests, disposable PostgreSQL 16 integration 1/1, local Compose startup and the three local health routes, cleanup. This workflow has only a test job; it does not deploy. The install reported 6 total dependency vulnerabilities (2 low, 4 high) across the full tree.

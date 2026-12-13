@@ -101,3 +101,14 @@ test("near-miss Upmind emails are never treated as the same customer", () => {
     { id: 22, email: " Ann@Example.com ", brand_id: brand },
   ], "ann@example.com", brand).id, 22);
 });
+
+test("Upmind email keeps dots and plus aliases and rejects conflicting or malformed matches", () => {
+  const email = "a.b+finance@example.test";
+  const exact = { id: "acct", email: " A.B+FINANCE@EXAMPLE.TEST ", brand: { id: "brand" } };
+  assert.equal(findExactClientMatch([exact], email, "brand"), exact);
+  for (const row of [
+    { ...exact, brand_id: "other" }, { ...exact, email: [email] },
+    { ...exact, email: "ab+finance@example.test" }, { ...exact, email: "a.b@example.test" },
+  ]) assert.equal(findExactClientMatch([row], email, "brand"), null);
+  assert.equal(findExactClientMatch([exact, { ...exact, id: null }], email, "brand"), null);
+});

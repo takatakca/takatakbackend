@@ -3,21 +3,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { postgresConfig } = require("../config/postgres");
-const { decodePem } = require("../utils/signingKeys");
+const { loadPrivateKey, loadPublicKey } = require("../utils/signingKeys");
 
 // Production-only offline preflight: validates configuration without printing
 // secret values or contacting customers, PostgreSQL, Twilio or Upmind.
 function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirname, "..")) {
   const errors = [];
   const present = name => Boolean(env[name] && String(env[name]).trim());
-  const needed = ["JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
+  const needed = ["JWT_PRIVATE_KEY", "JWT_KEY_ID", "ISSUER", "CORS_ORIGINS"];
   for (const name of needed) {
     if (!present(name)) errors.push(name + " is missing");
-  }
-  // Keys may be supplied inline (preferred: host secret store) or as mounted files.
-  // Production must not silently fall back to the bundled public key.
-  if (!present("JWT_PRIVATE_KEY") && !present("PRIVATE_KEY_PATH")) {
-    errors.push("JWT_PRIVATE_KEY (or PRIVATE_KEY_PATH) is missing");
   }
   if (!present("JWT_PUBLIC_KEY") && !present("PUBLIC_KEY_PATH")) {
     errors.push("JWT_PUBLIC_KEY (or PUBLIC_KEY_PATH) is missing");
@@ -51,23 +46,10 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
     }
   }
 
-  const privatePath = !present("JWT_PRIVATE_KEY") && present("PRIVATE_KEY_PATH")
-    ? path.resolve(root, env.PRIVATE_KEY_PATH) : null;
-  const publicPath = !present("JWT_PUBLIC_KEY") && present("PUBLIC_KEY_PATH")
-    ? path.resolve(root, env.PUBLIC_KEY_PATH) : null;
-  const bundledPrivate = path.resolve(root, "keys/private.pem");
-  const bundledPublic = path.resolve(root, "keys/public.pem");
-  if (privatePath && privatePath === bundledPrivate) {
-    errors.push("PRIVATE_KEY_PATH references the publicly committed legacy private key");
-  }
-
-  const readKey = (inline, file) => present(inline) ? decodePem(env[inline], inline) : fs.readFileSync(file);
-  const hasPrivate = present("JWT_PRIVATE_KEY") || privatePath;
-  const hasPublic = present("JWT_PUBLIC_KEY") || publicPath;
-  if (hasPrivate && hasPublic) {
+  if (present("JWT_PRIVATE_KEY") && (present("JWT_PUBLIC_KEY") || present("PUBLIC_KEY_PATH"))) {
     try {
-      const privateKey = crypto.createPrivateKey(readKey("JWT_PRIVATE_KEY", privatePath));
-      const publicKey = crypto.createPublicKey(readKey("JWT_PUBLIC_KEY", publicPath));
+      const privateKey = crypto.createPrivateKey(loadPrivateKey(env));
+      const publicKey = crypto.createPublicKey(loadPublicKey(env, root));
       if (privateKey.asymmetricKeyType !== "rsa" || (privateKey.asymmetricKeyDetails?.modulusLength || 0) < 2048) {
         errors.push("Private key must be RSA with at least 2048 bits");
       }
@@ -75,15 +57,14 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
       const provided = publicKey.export({ format: "der", type: "spki" });
       if (!derived.equals(provided)) errors.push("Private and public signing keys do not match");
 
-      if (fs.existsSync(bundledPublic)) {
-        const exposed = crypto.createPublicKey(fs.readFileSync(bundledPublic))
-          .export({ format: "der", type: "spki" });
-        if (provided.equals(exposed) || derived.equals(exposed)) {
-          errors.push("Configured signing key still matches the publicly exposed legacy key");
-        }
+      // This public key is only a denylist entry. Fail closed if it is absent.
+      const exposed = crypto.createPublicKey(fs.readFileSync(path.resolve(root, "keys/public.pem")))
+        .export({ format: "der", type: "spki" });
+      if (provided.equals(exposed) || derived.equals(exposed)) {
+        errors.push("Configured signing key still matches the publicly exposed legacy key");
       }
     } catch {
-      errors.push("Signing keys cannot be read and parsed from the configured variables or paths");
+      errors.push("Signing key pair or legacy public-key denylist could not be validated");
     }
   }
   return { ok: errors.length === 0, errors };

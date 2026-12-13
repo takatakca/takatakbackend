@@ -1,3 +1,13 @@
+## 2026-12-13 UTC — Code compared with production
+
+Refresh preserves current profile claims and rotates the opaque credential once per successful request. Private signing material must be injected through the environment. Ten-digit Canadian and US numbers normalize to +1. Upmind linking requires an exact, unique customer email and brand. Confirmed dashboard sections survive an independent provider failure.
+
+The live backend reported `8e3614626d84` at 01:53 UTC. This predates these changes. The health routes and rotated JWKS passed. Customer authentication, private Upmind data and Coolify configuration remain unverified. V1 owns the interactive dashboard and its separate inventory pilot limit. This API has no global pilot switch. No retirement flag was changed.
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
 ## 2026-12-12 13:55 EST — current checkpoint (GPT-6)
 
 - GitHub `main` is `6972dc5446df564f8429761833c1bbd43ebe17e7`, merge commit for PR #34 (auth certification guards). PR #34 merged with 11 files changed; it added dual OTP opt-in, exact production-origin restriction, and strict read-only rotation verifier assertions. No real OTP, email, reset, logout, secret access or production mutation was performed.

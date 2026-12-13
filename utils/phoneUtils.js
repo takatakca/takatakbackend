@@ -13,11 +13,11 @@ class PhoneNumberError extends TypeError {
 // Legacy bare Nigerian international numbers are accepted for compatibility;
 // local Nigerian 0-prefixed numbers must now specify their full +234 number.
 function normalizePhone(phone) {
-  if (typeof phone !== "string" && typeof phone !== "number") {
+  if (typeof phone !== "string" && (!Number.isSafeInteger(phone) || phone < 0)) {
     throw new PhoneNumberError();
   }
   const raw = String(phone).trim();
-  if (!raw || !/^\+?[\d\s().-]+$/.test(raw)) {
+  if (!raw || /^[-.]/.test(raw) || !/^\+?[\d\s().-]+$/.test(raw)) {
     throw new PhoneNumberError();
   }
   const digits = raw.replace(/\D/g, "");

@@ -8,6 +8,18 @@ const { execFileSync } = require("node:child_process");
 // Git history still holds the old key: it stays compromised forever and must
 // never be trusted again. No private-key material may ever be committed.
 const FORBIDDEN_TRACKED_PATH = "keys/private.pem";
+const PRIVATE_HEADER = /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/;
+
+// The host also accepts base64 PEM. Inspect just enough of each candidate
+// to recognize the header, including wrapped base64 in deployment files.
+function containsEncodedPrivateKey(text) {
+  for (const match of text.matchAll(/[A-Za-z0-9+/_-]{16,}/g)) {
+    const prefix = text.slice(match.index, match.index + 128);
+    const header = Buffer.from(prefix, "base64").toString("utf8");
+    if (PRIVATE_HEADER.test(header)) return true;
+  }
+  return false;
+}
 
 function inspectTrackedFile(filename, data) {
   const normalized = filename.replace(/\\/g, "/");
@@ -29,7 +41,7 @@ function inspectTrackedFile(filename, data) {
   if (buffer.subarray(0, 4096).includes(0)) return [];
   const text = buffer.toString("utf8");
   const failures = [];
-  if (/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/.test(text)) {
+  if (PRIVATE_HEADER.test(text) || containsEncodedPrivateKey(text)) {
     failures.push("Private-key PEM material is forbidden");
   }
   if (/(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,}|sk_live_[A-Za-z0-9]{20,})/.test(text)) {
