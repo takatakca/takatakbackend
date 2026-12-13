@@ -1,5 +1,14 @@
 ## 2026-12-13 UTC — Next verification
 
+## 2026-12-13 — Public verification continuation
+
+P0 runtime proof remains blocked: main 02bb7debd52a7983688f2b7b125d50827a2f2f83, CI #422 green, but the four public GETs cannot resolve from the current verifier (curl exit 6 / HTTP 000; getent exit 2) and no Coolify service/log access is available. Latest operator receipt #7664106943 still reports runtime 8e3614626d84, before current main. Next exact action is an authorized read-only Coolify service/deployment receipt plus public /health/version and JWKS evidence from a resolver-capable network; do not redeploy blindly.
+
+JWKS inventory: public GitHub code scan expanded to mimt, mimtcaapp, CRYPT4, LIVEID-TAKATAK, knowledgeAI and older frontends/apps. Findings and limits are in docs/KEY-ROTATION.md. Private runtime issuer/JWKS variables, partner and non-code consumers still need owner confirmation. Keep the keys/public.pem retired-key denylist; current main has no bundled public-key runtime fallback.
+
+PR #33 remains draft/open. No SMTP handshake or email under the no-email instruction. Drive remains DISABLED_BY_ADMIN / NOT_AVAILABLE. Other P0 backup/archive/SELECT-only DB audits and controlled auth acceptance remain blocked by missing authorized inputs. Preserve no-reset/no-purchase/no-payment/no-external-send rules.
+
+
 Compare the release on Coolify with the merged commit, check the public routes again and confirm the private dashboard and refresh using a controlled authenticated session. Keep real email, SMS, logout, historical phone conversion, archive import and resets out of this verification. Backup and read-only reconciliation, external key consumers and a provider-backed Upmind check remain open.
 
 Signed by Codex, 2026-12-13 UTC.
