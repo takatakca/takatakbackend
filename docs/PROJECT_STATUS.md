@@ -1,5 +1,16 @@
 ## 2026-12-13 UTC — Code compared with production
 
+## 2026-12-13 — Public verification and JWKS inventory continuation
+
+- GitHub main remains 02bb7debd52a7983688f2b7b125d50827a2f2f83. Exact post-merge Backend CI #422 / run 49099607259, job 151034464801, is completed SUCCESS: 136/136 unit tests, PostgreSQL integration 1/1, Compose health smoke and cleanup. This is CI evidence only, not deployment evidence.
+- Public GETs to /health/live, /health/ready, /health/version, and /auth/well-known/jwks.json still fail before HTTP from this container: curl exit 6 / HTTP 000 / Could not resolve host: backend.takatak.ca; getent ahostsv4 returns no address (exit 2). Direct checks to unrelated public hosts also failed DNS in this container. Do not infer a global origin or DNS outage.
+- No Coolify tool/API was found; plugin discovery for Coolify returned no result. Connected-browser tab listing has no Coolify tab; page access is restricted by browser context/host policy. No authenticated deployment/log receipt was read. Latest operator receipt in issue #7 remains #7664106943 (02:05:20 UTC), reporting older runtime 8e3614626d84.
+- PR #33 remains OPEN/DRAFT. Its own SMTP handshake and delivery requirements remain unmet; no SMTP command or email was executed. Google Drive remains DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false; no Drive access or sync.
+- Public source scan of org repositories is now documented in docs/KEY-ROTATION.md. It found configurable OIDC clients in mimt, mimtcaapp and CRYPT4 without a literal backend JWKS URL, while LIVEID uses a separate issuer and KnowledgeAI's public JWKS path is Bluesky-specific. This is not a complete deployed consumer inventory; private environment values, non-code and partner consumers need owner confirmation.
+- Source audit correction: keys/private.pem is absent from current main; utils/signingKeys.js requires JWT_PRIVATE_KEY and loads the public verification key only from JWT_PUBLIC_KEY or explicit PUBLIC_KEY_PATH. keys/public.pem remains a retired-key denylist/reference, not a runtime fallback.
+- Status: BLOCKED — NOT 100% LIVE VERIFIED. Next exact step: restore authorized read-only Coolify access or provide a redacted deployment receipt naming the current service and deployed SHA, then obtain live GET evidence for version and JWKS from a network that resolves the host. No deployment, DB write, reset, email, payment, secret access or account change was performed.
+
+
 Refresh preserves current profile claims and rotates the opaque credential once per successful request. Private signing material must be injected through the environment. Ten-digit Canadian and US numbers normalize to +1. Upmind linking requires an exact, unique customer email and brand. Confirmed dashboard sections survive an independent provider failure.
 
 The live backend reported `8e3614626d84` at 01:53 UTC. This predates these changes. The health routes and rotated JWKS passed. Customer authentication, private Upmind data and Coolify configuration remain unverified. V1 owns the interactive dashboard and its separate inventory pilot limit. This API has no global pilot switch. No retirement flag was changed.
