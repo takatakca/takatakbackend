@@ -1,5 +1,15 @@
 ## 2026-12-13 UTC — Refresh and dashboard release
 
+## 2026-12-13 — Continuation after PR #35 (GPT-6 Chat)
+
+- **Current main:** 02bb7debd52a7983688f2b7b125d50827a2f2f83 (PR #35 merged). Exact post-merge CI #422 / run 49099607259, job 151034464801, completed SUCCESS: unit 136/136, PostgreSQL integration 1/1, Compose smoke and cleanup passed. CI does not deploy.
+- **Current task/result:** public GET checks for /health/live, /health/ready, /health/version and /auth/well-known/jwks.json still fail before HTTP in this verifier (curl exit 6 / HTTP 000, Could not resolve host; getent exit 2). No global outage inference. Authenticated Coolify remains unavailable; no current production SHA is proven.
+- **New public source audit:** docs/KEY-ROTATION.md records the broader org scan and corrects stale key-source text. Current source requires JWT_PRIVATE_KEY for signing and JWT_PUBLIC_KEY or explicit PUBLIC_KEY_PATH for verification; there is no bundled runtime fallback. keys/public.pem is retained as retired-key denylist/reference. External consumer list is still partial.
+- **Other gates:** latest operator receipt #7664106943 (2026-12-13 02:05:20 UTC) reports runtime 8e3614626d84, not current main. PR #33 remains draft/open behind its SMTP gate; no email or SMTP test. Drive remains admin-disabled/unavailable. PostgreSQL backup and SELECT-only audits, source archive reconciliation, owner TK-BE-007 decisions, controlled live auth, and log archive/restore remain outstanding.
+- **Next exact step:** read-only Coolify service/deployment log receipt or authorized browser context, then compare service/repo/branch/runtime SHA with current main and rerun /health/version plus JWKS from a network that resolves the domain. Do not deploy or mutate production to create a matching SHA.
+- No reset, purchase, payment, email, SMS, secret entry, production data change, account change or signature performed. Attribution GPT-6 only.
+
+
 Parent `abc2fd4`. Changes cover `controller/{authSession,refreshController,userDashboard}.js`, signing, phone and Upmind helpers, release scripts, tests and documentation. The PostgreSQL 16 test uses disposable data and simulated mail. Check with `npm test`, `npm run test:postgres` on isolated loopback PostgreSQL and `node scripts/check-tracked-secrets.js`.
 
 At 01:53 UTC the production API identified itself as `8e3614626d84`. Public health and JWKS checks passed for that earlier commit. The V1 dashboard requires a signed-in user. To verify delivery after merge, fetch origin and compare the entire revision with `git rev-parse origin/main` using the read-only procedure in DEPLOYMENT.md. No customer account action, email, SMS, payment, migration or reset. Keep the SMTP upgrade on its separate review path.
