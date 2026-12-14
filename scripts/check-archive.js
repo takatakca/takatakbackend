@@ -8,6 +8,21 @@ const { normalizePhone } = require("../utils/phoneUtils");
 const { revive } = require("./import-archive");
 
 const MAX_LINES_LISTED = 20;
+const SESSION_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The reviver converts Extended JSON dates to ISO strings. Require an explicit
+// timezone and a real calendar date instead of silently guessing local time.
+function validTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const [, year, month, day, zone] = match;
+  const y = Number(year), m = Number(month), d = Number(day);
+  if (!y || m < 1 || m > 12 || /^[+-]14:(?!00)/.test(zone)) return false;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return d >= 1 && d <= days[m - 1];
+}
 
 function classifyPhone(raw) {
   if (typeof raw !== "string" && typeof raw !== "number") return { reason: "missing" };
@@ -67,10 +82,24 @@ async function checkArchive(usersFile, sessionsFile) {
   }
 
   let sessions = 0;
+  const sessionIds = new Set();
   for await (const { number, row } of ndjson(sessionsFile)) {
     sessions++;
     if (!row || typeof row !== "object") { note("unparseable_session_line", number); continue; }
-    if (!ids.has(String(row.userId))) note("session_without_owner", number);
+    if (row._id == null || row._id === "") note("session_missing_id", number);
+    else if (typeof row._id !== "string" || !SESSION_UUID.test(row._id)) note("session_invalid_id", number);
+    else {
+      // PostgreSQL UUID equality is case-insensitive. Never remap an archive ID.
+      const id = row._id.toLowerCase();
+      if (sessionIds.has(id)) note("session_duplicate_id", number);
+      else sessionIds.add(id);
+    }
+    if (typeof row.userId !== "string" || !ids.has(row.userId)) note("session_without_owner", number);
+    if (typeof row.refreshHash !== "string" || !row.refreshHash.trim()) note("session_invalid_refresh_hash", number);
+    if (!validTimestamp(row.expiresAt)) note("session_invalid_expires_at", number);
+    // The target schema supplies defaults only when these fields are absent.
+    if (Object.hasOwn(row, "createdAt") && !validTimestamp(row.createdAt)) note("session_invalid_created_at", number);
+    if (Object.hasOwn(row, "lastActivity") && !validTimestamp(row.lastActivity)) note("session_invalid_last_activity", number);
   }
 
   // Information only, never used by the import: what the proposed 0 -> +234 rule WOULD do.
@@ -103,7 +132,7 @@ async function checkArchive(usersFile, sessionsFile) {
     issues, importWouldSucceed: users > 0 && !blocking,
     nextAction: blocking
       ? "Do not import. Owner decides each issue category (see docs/FINALIZATION.md, TK-BE-007), then correct the archive copy and re-run."
-      : "No blocking archive issue found. Reconcile counts with the original source before importing.",
+      : "No blocking issue found by this preflight. Reconcile original counts and rehearse an isolated restore before any authorized import.",
   };
 }
 
