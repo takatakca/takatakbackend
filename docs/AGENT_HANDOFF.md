@@ -1,3 +1,67 @@
+## 2026-12-14 08:16 UTC — TAK Auth successor: consumer inventory, exact-head review and acceptance matrix
+
+**Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** Main SHA at review: `02bb7debd52a7983688f2b7b125d50827a2f2f83`. The only branch write in this pass was the existing PR #39 branch `fix/session-inventory-pagination-20261214`; no downstream consumer, V1, production environment or database was changed.
+
+### Exact-head PR evidence
+
+| PR | Exact head | CI | Review / state | Finding |
+|---|---|---|---|---|
+| #33 | `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6` | [48812967963 SUCCESS](https://github.com/takatakca/takatakbackend/actions/runs/48812967963) | OPEN / DRAFT / no review | 1 ahead, 23 behind main; Nodemailer dependency only. Node engine >=20 and Dockerfile Node 22 are source-compatible. No SMTP handshake or delivery was performed; keep blocked. |
+| #36 | `4760524eda9dffef97cd9bb580ee18b898186185` | [49209855563 SUCCESS](https://github.com/takatakca/takatakbackend/actions/runs/49209855563) | OPEN / DRAFT / no review | Documentation-only branch. |
+| #37 | `88ccc61c959471c76c51ed3bc7c7d1c7634c2705` | [49203890002 SUCCESS](https://github.com/takatakca/takatakbackend/actions/runs/49203890002) | OPEN / DRAFT / no review | Read-only rotation verifier; tests cover weak/noncanonical/private JWK, wrong KID, stale/failed endpoints. |
+| #38 | `0897c8d38a3c5e245f8f3a6811030ecec1c9fe19` | [49210499988 SUCCESS](https://github.com/takatakca/takatakbackend/actions/runs/49210499988) | OPEN / DRAFT / no review | Local NDJSON archive preflight; no live archive, DB or provider access. |
+| #39 | `924244cb201e613837f782f67b477111ee86c311` | [49242347831 SUCCESS](https://github.com/takatakca/takatakbackend/actions/runs/49242347831) | OPEN / DRAFT / no review | Session pagination/revocation code; 140/140 unit tests and PostgreSQL 16 integration 1/1. Strict impossible-calendar cursor validation added on this existing branch. |
+
+PR #39's Compose health-route checks run inside isolated CI and are not production health receipts. No PR is merged.
+
+### Public production probes — read-only
+
+Attempted GETs for `/health/live`, `/health/ready`, `/health/version`, and `/auth/well-known/jwks.json` on `https://backend.takatak.ca`. Web open was inaccessible; container curl returned exit 6 / host resolution failure on all four. No HTTP status, TLS evidence, served revision or JWKS KID was received. This does **not** establish a global DNS or origin outage.
+
+### Source-level JWT/JWKS consumer inventory (runtime config not inspected)
+
+| Consumer | Source evidence | Acceptance concern |
+|---|---|---|
+| Canonical V1 | `takatak-v1` main `d807861abd15748d081d37f6f33cae568382ae65`; MIMT JWKS route blob `2feb5cdc522294399eb0f1551bb3e5e7b23faa6c` | The route returns one MIMT handoff key only, not a merged Auth + handoff JWKS. V1 remains sole identity authority. |
+| MIMT API + mobile/web | `mimt` main `17dd9ba7bde7290be18e10c1748d7d46b7dc7026`; mirror `mimtcaapp` main `1cbdef3902c1a21004d92962f4171579007b37c4`; shared API blob `181aa24cbcdc13b857141b53a8b6946ec66a9421`; mobile blob `dfe75cd4ff3ea7a087162d4b02ad05e753eb25ed` | Discovery does not validate returned issuer, HTTPS or endpoint origin; nonce optional at API and absent in mobile request; one JWKS resolver used for both ID tokens and handoff. Sample issuer is `https://takatak.ca`; actual runtime value unknown. |
+| PPP / BMBD / BOLON | `pppmtl` source blob `cdad545972a216362999e903c72fe7b17ade7e60`; BMBD `51b518bd075068bda7498104ac361a5c404ef152`; BOLON `3d44e6950fba5372455aaa72df96c2666ff39990` | Confidential code + PKCE + state + nonce + client_secret_basic; issuer/audience/nonce checked. Local JWKS cache is 10 minutes. All still request `phone` scope; reconcile with email/Google-only policy. |
+| CRYPT4 | `worker/identity.js` blob `5325280803b66e645b79a757ec5c2f6b03e3c1b2` | Strong source controls: discovery issuer, PKCE S256, HTTPS endpoints, JWT issuer/audience/algorithm/nonce/azp/age. Endpoint hosts are not pinned; test explicit approved-origin policy. |
+| GLOBESECURE | `lib/auth.js` blob `aff1412c6100ea7434a2cb1c26e9bda4756cf44a` | Exact issuer, audience, nonce and HTTPS checks; endpoint origins not pinned. App-local tenant/role session is not a second master identity. |
+| CO-WORK | `server/src/lib/auth.ts` blob `e8c402d708db3686ff273a9dc17e2e9f705281f1` | `jwtVerify(token, jwks)` lacks issuer/audience options; Auth API fallback occurs only on signature failure. Require exact issuer/audience and test cross-project tokens. |
+| ALKAO | `src/api/auth.ts` blob `1978b2b16fadea54019523b129ed803402c1b607` | Algorithm and `authenticated` audience/role + UUID subject are pinned; issuer is optional. Production should require the canonical issuer. |
+| R2NETTE | `src/identity/takatak-oauth.ts` blob `616290e6109487cc03e4a2fc59ba71dd1a7620c8` | Supabase Auth code/userinfo client, not direct JWKS. Same-host endpoint filter and fallback paths exist, but discovery issuer is not checked. |
+| LIVEID-TAKATAK | `LIVEID-TAKATAK` main `ae7720de460ebeb34051dce819f2e6b7be1ed45c` | Separate OIDC issuer. Keep inactive; do not make it a second identity authority. |
+
+Generic `supabase.auth.getUser` code without the canonical TAKATAK project reference is not counted as a confirmed TAKATAK JWKS consumer. All findings above are source-only; no secrets, runtime variables or live OAuth registrations were read.
+
+### Multi-tenant / OAuth acceptance matrix — prepared, not executed
+
+1. **Authority and discovery:** one canonical Supabase Auth issuer; exact discovery `issuer`; HTTPS; approved endpoint origins; no redirects; bounded timeout; unknown KID fails closed.
+2. **JWT:** explicit algorithm allowlist; signature + `iss`, `aud`, `azp`, `sub`, `exp`, `iat`, `nbf`; mandatory nonce for ID tokens; unique/replayed `jti` rejection for handoffs; wrong issuer/audience/KID/algorithm, expired token and private JWK negatives.
+3. **OAuth:** PKCE S256; one-use state; mandatory ID-token nonce; exact redirect allowlist; explicit public/confidential client type and token-endpoint authentication; no implicit multi-client trust.
+4. **MIMT merged JWKS:** Auth public KIDs + separate MIMT handoff KID must coexist in the approved merged publisher; handoff audience remains `mimt`; Auth-only and handoff-only keysets must fail the respective cross-use tests. The existing V1 handoff-only route is not sufficient.
+5. **Tenant isolation:** use issuer + subject as global identity; derive tenant/client membership and roles from server-side records; never authorize from browser claims or user metadata. Test same-subject/different-issuer, user A versus tenant B, foreign IDs, admin role crossover, stale membership and cross-tenant session revocation.
+6. **Rotation/session:** verify warm and cold consumer caches (PPP/BMBD/BOLON local JWKS cache 10 minutes); new KID acceptance and compromised old-key rejection after refresh/restart; owner-scoped session inventory, pagination ties, recent-auth revocation, no IP/hash disclosure.
+7. **Policy:** reconcile `phone` scopes and SMS fallback language with email-or-Google-only sign-in. Do not activate SMS/Twilio.
+
+### Owner inputs required before MIMT production acceptance
+
+- Confirm canonical issuer URL.
+- Provide public Auth KID list and configured MIMT handoff KID (public metadata only).
+- Identify the merged-JWKS publisher and exact URL containing both key families.
+- Confirm actual public client ID(s), shared versus separate web/mobile registrations, registered redirects and API allowlist.
+- Confirm mandatory nonce and phone-scope policy.
+
+Source-derived candidates, not live/runtime-confirmed: issuer `https://pcjfahhlozsseqqevimi.supabase.co/auth/v1`; web redirect `https://app.mimt.ca/auth/callback`; native redirect `mimt://oauthredirect`.
+
+### Next actions and safety
+
+1. Owner supplies the public MIMT contract inputs; then prepare wrong-issuer/KID/discovery/keyset-split negative tests on the MIMT owning branch.
+2. Authorized operator supplies read-only Coolify service identity, deployed SHA, health/version, served JWKS KID and rollback evidence.
+3. Downstream owners remediate CO-WORK issuer/audience, ALKAO required issuer, R2NETTE discovery issuer and MIMT endpoint/nonce/JWKS gaps in their own repos.
+4. PR #33 remains blocked on safe base reconciliation and separately authorized SMTP handshake; no delivery was attempted.
+5. Keep all PRs draft/unmerged until owner gates and live receipts exist. No second authority, secrets, SMS/email, auth transaction, DB mutation, merge, deployment, restart, purchase or external send.
+
 ## 2026-12-14 03:05 EST — TAK Auth downstream OIDC discovery trust-boundary checkpoint
 
 - Scope stayed on the existing PR #39 branch; MIMT/V1 were read-only.
