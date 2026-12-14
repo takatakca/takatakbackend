@@ -68,7 +68,8 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   const expired = { _id: randomUUID(), userId: archived._id, refreshHash: "archived-digest",
     expiresAt: { $date: "2020-01-01T00:00:00Z" } };
   await fs.writeFile(sessionsFile, JSON.stringify({ ...expired, userId: "missing-owner" }));
-  await assert.rejects(importArchive(usersFile, sessionsFile), { code: "23503" });
+  // Direct imports must enforce the same read-only preflight; no DB FK failure is relied on.
+  await assert.rejects(importArchive(usersFile, sessionsFile), { code: "ARCHIVE_PREFLIGHT_FAILED" });
   assert.equal((await auditPhones()).totalAccounts, 0);
   assert.equal((await auditCutover()).readyForManualReconciliation, false, "a rolled-back import cannot yield a cutover receipt");
   await fs.writeFile(sessionsFile, JSON.stringify(expired));

@@ -29,6 +29,15 @@ const session = (extra = {}) => ({
   ...extra,
 });
 
+test("the archive digest is available only to the importer, not ordinary reports", async t => {
+  const [u, s] = archive(t, [user(1)], [session()]);
+  const ordinary = await checkArchive(u, s);
+  const internal = await checkArchive(u, s, { includeDigest: true });
+  assert.equal(Object.hasOwn(ordinary, "archiveDigest"), false);
+  assert.match(internal.archiveDigest, /^[a-f0-9]{64}$/);
+  assert.equal(internal.archiveDigest, (await checkArchive(u, s, { includeDigest: true })).archiveDigest);
+});
+
 test("a clean archive passes and reports counts only", async t => {
   const [u, s] = archive(t, [user(1), user(2, { encryptedPassword: "x" })],
     [session()]);

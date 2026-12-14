@@ -24,6 +24,17 @@ function revive(_key, value) {
 // Import into temporary staging tables so validation or a conflict rolls back the entire archive.
 async function importArchive(usersFile, sessionsFile) {
   if (!usersFile || !sessionsFile) throw new Error("Supply users.ndjson and sessions.ndjson");
+
+  // Enforce the read-only preflight even when the importer is invoked directly.
+  // Lazy loading avoids a top-level cycle: check-archive reuses this module's reviver.
+  const { checkArchive } = require("./check-archive");
+  const preflight = await checkArchive(usersFile, sessionsFile, { includeDigest: true });
+  if (!preflight.importWouldSucceed) {
+    const error = new Error("Archive preflight failed; no database import was attempted");
+    error.code = "ARCHIVE_PREFLIGHT_FAILED";
+    throw error;
+  }
+
   await db.initialize();
   const client = await db.getPool().connect();
   try {
@@ -57,6 +68,11 @@ async function importArchive(usersFile, sessionsFile) {
       } finally { lines.close(); input.destroy(); }
     }
     const digest = hash.digest("hex");
+    if (digest !== preflight.archiveDigest) {
+      const error = new Error("Archive changed after preflight; no records were imported");
+      error.code = "ARCHIVE_CHANGED_AFTER_PREFLIGHT";
+      throw error;
+    }
     const prior = await client.query("SELECT 1 FROM takatak_backend.archive_import WHERE digest = $1", [digest]);
     if (!prior.rowCount) {
       if (!users) throw new Error("Empty user archive");

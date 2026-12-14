@@ -3,6 +3,7 @@
 // It opens only the two local NDJSON files: no database, no provider, no network.
 // The report holds counts and line numbers only: never emails, phones or names.
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const { createInterface } = require("node:readline");
 const { normalizePhone } = require("../utils/phoneUtils");
 const { revive } = require("./import-archive");
@@ -57,14 +58,15 @@ async function* ndjson(filename, reviver = revive) {
     for await (const line of lines) {
       number++;
       if (!line.trim()) continue;
-      try { yield { number, row: JSON.parse(line, reviver) }; }
-      catch { yield { number, row: null }; }
+      try { yield { number, line, row: JSON.parse(line, reviver) }; }
+      catch { yield { number, line, row: null }; }
     }
   } finally { lines.close(); input.destroy(); }
 }
 
-async function checkArchive(usersFile, sessionsFile) {
+async function checkArchive(usersFile, sessionsFile, options = {}) {
   if (!usersFile || !sessionsFile) throw new Error("Supply users.ndjson and sessions.ndjson");
+  const digest = createHash("sha256");
   const issues = {};
   const note = (kind, line) => {
     const entry = issues[kind] || (issues[kind] = { count: 0, lines: [] });
@@ -74,7 +76,9 @@ async function checkArchive(usersFile, sessionsFile) {
   const ids = new Set(), emails = new Map(), phones = new Map(), zeroPrefixed = [];
   let users = 0, verified = 0, withReversiblePassword = 0;
 
-  for await (const { number, row } of ndjson(usersFile)) {
+  digest.update("users\n");
+  for await (const { number, line, row } of ndjson(usersFile)) {
+    digest.update(line + "\n");
     users++;
     if (!row || typeof row !== "object") { note("unparseable_user_line", number); continue; }
     if (typeof row._id !== "string" || !row._id) note("missing_id", number);
@@ -97,7 +101,9 @@ async function checkArchive(usersFile, sessionsFile) {
 
   let sessions = 0;
   const sessionIds = new Set();
-  for await (const { number, row } of ndjson(sessionsFile, sessionRevive)) {
+  digest.update("sessions\n");
+  for await (const { number, line, row } of ndjson(sessionsFile, sessionRevive)) {
+    digest.update(line + "\n");
     sessions++;
     if (!row || typeof row !== "object") { note("unparseable_session_line", number); continue; }
     if (row._id == null || row._id === "") note("session_missing_id", number);
@@ -139,7 +145,7 @@ async function checkArchive(usersFile, sessionsFile) {
   };
 
   const blocking = Object.keys(issues).length > 0;
-  return {
+  const report = {
     users, verifiedUsers: verified, sessions,
     usersWithReversiblePassword: withReversiblePassword,
     nigerianRuleSimulation,
@@ -148,6 +154,10 @@ async function checkArchive(usersFile, sessionsFile) {
       ? "Do not import. Owner decides each issue category (see docs/FINALIZATION.md, TK-BE-007), then correct the archive copy and re-run."
       : "No blocking issue found by this preflight. Reconcile original counts and rehearse an isolated restore before any authorized import.",
   };
+  // Internal only: the importer compares this digest with the bytes it stages.
+  // Never include a digest of customer data in the ordinary CLI report.
+  if (options.includeDigest === true) report.archiveDigest = digest.digest("hex");
+  return report;
 }
 
 if (require.main === module) checkArchive(...process.argv.slice(2)).then(report => {
