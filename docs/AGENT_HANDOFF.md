@@ -1,7 +1,7 @@
 ## 2026-12-14 01:14 EST — session inventory pagination branch (GPT-6.2)
 
 - **Task:** close the source-level 50-session truncation gap without changing authentication authority or revocation semantics.
-- **Branch:** `fix/session-inventory-pagination-20261214`; based on `main`; backend PR will be opened as draft after documentation commit.
+- **Branch:** `fix/session-inventory-pagination-20261214`; based on `main`; draft PR #39 is open; head `89543823aa1557a403640357e082234bd025a048`.
 - **Changed source:** `models/Session.js`, `controller/userSessions.js`, `test/userSessions.test.js`. Keyset order is `lastActivity DESC, _id DESC`; cursor carries exact UTC microseconds; page size defaults to 50 and is bounded 1–50. Query remains owner-scoped, active, unexpired and parameterized.
 - **Tests:** pagination past 50, cursor/limit validation, SQL constraints and existing revoke/re-auth edge cases. Exact-head CI is the required test execution; no local execution is claimed.
 - **Safety:** no V1 edits; PRs #36–#38 untouched; no merge, deployment, production DB/session/account action, OTP/email/SMS, reset, key change or external send.
