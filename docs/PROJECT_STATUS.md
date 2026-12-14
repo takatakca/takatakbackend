@@ -1,3 +1,11 @@
+## 2026-12-14 01:20 EST — pagination integration coverage addendum
+
+- Exact corrected source head 135cba5c6c63022ec9b9320432c7465820a4743f passed Backend CI run 49226004969: credential guard, syntax, npm test, PostgreSQL integration, Compose health smoke and cleanup all SUCCESS.
+- Added a further disposable PostgreSQL 16 HTTP integration case: 51 synthetic active sessions share one microsecond timestamp; page 1 + page 2 must return all 52 sessions exactly once, including the authenticated current session, while excluding IP and refresh-hash values. New head 49c5217345a8f805a59acc6c38860f254970c526; exact-head CI pending.
+- No production database, account, session, email/OTP, reset, key, merge or deployment action.
+
+---
+
 ## 2026-12-14 01:14 EST — session inventory pagination (draft only)
 
 - New independent backend branch `fix/session-inventory-pagination-20261214` adds bounded keyset pagination for active sessions, with strict cursor/limit validation and stable timestamp-microsecond ordering. The endpoint preserves safe fields and owner scoping, and adds `hasMore` / `nextCursor` without removing the existing `sessions` field.
