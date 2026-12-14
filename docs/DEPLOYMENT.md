@@ -1,3 +1,13 @@
+## 2026-12-14 09:41 UTC — current deployment evidence boundary
+
+NO-GO — current `main` is not proven deployed. Backend main `02bb7debd52a7983688f2b7b125d50827a2f2f83` and V1 main `d807861abd15748d081d37f6f33cae568382ae65` have successful source CI only. V1 production deploy run `49250090211`, artifact validation `49250090370`, and staging deploy `49250115536` are SKIPPED; no GitHub deployment receipt was obtained.
+
+The latest documented public sample is in the Drive checkpoint at 2026-12-14 09:35 UTC (not independently re-fetched in this successor pass): backend live/ready OK, `/health/version` = `8e3614626d847e720c0c62a0ae9291486c0f844c` (43 commits behind current backend main), backend JWKS KID `takatak-2026-12`; V1 public health/login/MIMT JWKS routes returned HTTP 503. Supabase discovery/JWKS were reachable at a source-derived candidate, but issuer/client/KID policy remains owner-unconfirmed. Current web opener could not access the public endpoints; Firecrawl fetch was refused before execution for insufficient credits. These limitations do not prove a global DNS/origin outage.
+
+No authenticated read-only Coolify service/deployment/log access, deployed SHA/image, PostgreSQL backup/restore, or rollback receipt is available in this pass. Do not redeploy blindly. Next: obtain the authorized read-only Coolify receipt, then compare the exact served SHA and live health/JWKS from a resolver-capable network. No login, OTP, email, SMS, logout, reset, secret, DB, DNS, merge or deployment action was performed.
+
+---
+
 ## 2026-12-13 23:03 EST / 2026-12-14 04:03 UTC — Phase 3 successor verification (GPT-6.2 Chat)
 
 VERDICT: BLOCKED — NOT 100% LIVE. Fresh GitHub and Drive reads confirm source/CI progress, but no current production deployment, database reconciliation, or end-to-end canonical auth acceptance is proven.

@@ -1,3 +1,17 @@
+## 2026-12-14 09:41 UTC — current source / LIVE status
+
+VERDICT: NO-GO — NOT 100% LIVE VERIFIED. This was a read-only successor recheck; no application/runtime source was changed.
+
+- GitHub main re-read: V1 `d807861abd15748d081d37f6f33cae568382ae65` (main CI `49069017437` SUCCESS); backend `02bb7debd52a7983688f2b7b125d50827a2f2f83` (main CI `49099607259` SUCCESS). CI is source evidence only.
+- Backend open draft PRs exact-head CI: #36 `6672436131714e18644056ed4d9ab4d27fceeb40` / run `49255585213` SUCCESS; #37 `9dd0f62cbb62b7dfd1c2d5f975a611cce2576224` / run `49252121255` SUCCESS; #38 `e4039af0afb261cbb9a7991296de60b0da10f97a` / run `49252688096` SUCCESS; #39 `9a9469e550db953a720f17a75198f44b486452df` / run `49246671734` SUCCESS. All remain OPEN/DRAFT/UNMERGED.
+- PR #33 remains OPEN/DRAFT at `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6`, 1 commit ahead / 23 behind current backend main; its real SMTP handshake/delivery gate is not satisfied and the current no-email instruction prohibits attempting it. PR #541 in V1 remains OPEN/DRAFT, not mergeable, 17 ahead / 46 behind current V1 main; scope reservation only.
+- Latest V1 GitHub Actions deployment-related runs observed: production deploy `49250090211` SKIPPED, production artifact validation `49250090370` SKIPPED, staging deploy `49250115536` SKIPPED. No GitHub deployment receipt for current V1 main.
+- Last documented public live sample in the latest Drive checkpoint (14 Dec 09:35 UTC; checkpoint read at 09:36:50 UTC): backend `/health/live` and `/health/ready` returned OK/ready; `/health/version` reported `8e3614626d847e720c0c62a0ae9291486c0f844c`, 43 commits behind backend main; backend JWKS returned RS256 KID `takatak-2026-12`. Supabase discovery/JWKS were reachable at the source-derived candidate, but canonical issuer/key/client contract remains owner-unconfirmed. `takatak.ca` V1 public health/login/MIMT JWKS routes returned HTTP 503. This is the latest documented sample, not a fresh response from this successor pass.
+- This pass could not independently refresh public HTTP endpoints: the web opener reported the URLs inaccessible; the optional Firecrawl fetch was refused before execution because the connected account had insufficient credits. No global DNS/origin outage is inferred. No authenticated read-only Coolify service/log access is available.
+- Still open: Coolify service/repo/branch/deployed SHA/image/log/rollback receipt; stable V1 runtime; verified PostgreSQL 16 backup/restore and dedicated SELECT-only audit role; read-only cutover/session/phone audits; original archive reconciliation and owner TK-BE-007/Upmind decisions; full code/non-code/partner JWT consumer and issuer/JWKS contract; mandatory nonce and phone-scope decision; controlled Google/email OTP/session acceptance only under separate authorization; SMTP receipt; log retention/backup/restore policy. Keep `TAKATAK_LEGACY_AUTH_RETIRED` disabled.
+- Safety: no email, OTP, SMS/Twilio, login, logout, reset, purchase, payment, secret/key read or change, production DB access/write/import, DNS/config change, merge, approval, restart or deployment. No V1 source write. Do not duplicate the existing PR #36/#37/#38/#39 work.
+---
+
 ## 2026-12-13 23:03 EST / 2026-12-14 04:03 UTC — Phase 3 successor verification (GPT-6.2 Chat)
 
 VERDICT: BLOCKED — NOT 100% LIVE. Fresh GitHub and Drive reads confirm source/CI progress, but no current production deployment, database reconciliation, or end-to-end canonical auth acceptance is proven.
