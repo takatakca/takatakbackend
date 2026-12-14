@@ -20,6 +20,10 @@ async function verifyRotation({ baseUrl, expectedSha, expectedKid, legacyN = leg
   if (baseUrl !== BACKEND && baseUrl !== BACKEND + "/") {
     throw new Error("Only the confirmed production origin is supported");
   }
+  if (!/^[a-f0-9]{40}$/.test(expectedSha || "") ||
+      typeof expectedKid !== "string" || !expectedKid.trim() || expectedKid !== expectedKid.trim()) {
+    throw new Error("A full 40-character lowercase SHA and a nonblank expected KID are required");
+  }
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
   const get = async (route) => {

@@ -7,6 +7,8 @@ const path = require("node:path");
 const { verifyRotation } = require("../scripts/verify-rotation");
 
 const legacyN = createPublicKey(fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8")).export({ format: "jwk" }).n;
+const EXPECTED_SHA = "a".repeat(40);
+const DIFFERENT_SHA = "b".repeat(40);
 const jwkOf = (publicKey, kid) => ({ ...publicKey.export({ format: "jwk" }), kid, alg: "RS256", use: "sig" });
 const fakeFetch = (routes) => async (url) => {
   const r = routes[new URL(url).pathname];
@@ -17,9 +19,9 @@ const ok = (body) => ({ status: 200, body });
 test("passes for a new key, new kid and matching revision", async () => {
   const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const results = await verifyRotation({
-    baseUrl: "https://backend.takatak.ca", expectedSha: "abc123", expectedKid: "takatak-2026-12", legacyN,
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, expectedKid: "takatak-2026-12", legacyN,
     fetchImpl: fakeFetch({
-      "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }), "/health/version": ok({ revision: "abc123" }),
+      "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }), "/health/version": ok({ revision: EXPECTED_SHA }),
       "/auth/well-known/jwks.json": ok({ keys: [jwkOf(publicKey, "takatak-2026-12")] }),
     }),
   });
@@ -29,9 +31,9 @@ test("passes for a new key, new kid and matching revision", async () => {
 test("fails when the legacy key or kid is still served and the SHA differs", async () => {
   const legacy = createPublicKey(fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8"));
   const results = await verifyRotation({
-    baseUrl: "https://backend.takatak.ca", expectedSha: "abc123", expectedKid: "takatak-key", legacyN,
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, expectedKid: "takatak-key", legacyN,
     fetchImpl: fakeFetch({
-      "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }), "/health/version": ok({ revision: "other" }),
+      "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }), "/health/version": ok({ revision: DIFFERENT_SHA }),
       "/auth/well-known/jwks.json": ok({ keys: [jwkOf(legacy, "takatak-key")] }),
     }),
   });
@@ -43,10 +45,10 @@ test("fails when the legacy key or kid is still served and the SHA differs", asy
  test("matching revision on HTTP error and missing expected kid fail independently", async () => {
   const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const results = await verifyRotation({
-    baseUrl: "https://backend.takatak.ca", expectedSha: "abc123", legacyN,
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, legacyN,
     fetchImpl: fakeFetch({
       "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }),
-      "/health/version": { status: 503, body: { revision: "abc123" } },
+      "/health/version": { status: 503, body: { revision: EXPECTED_SHA } },
       "/auth/well-known/jwks.json": ok({ keys: [jwkOf(publicKey, "new-kid")] }),
     }),
   });
@@ -62,10 +64,10 @@ test("rotation proof rejects a different origin and misleading HTTP 200 response
   }), /production origin/);
   assert.equal(requests, 0);
   const results = await verifyRotation({
-    baseUrl: "https://backend.takatak.ca", expectedSha: "abc123", expectedKid: "new",
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, expectedKid: "new",
     fetchImpl: fakeFetch({
       "/health/live": ok({}), "/health/ready": ok({ status: "not_ready" }),
-      "/health/version": ok({ revision: "abc123" }),
+      "/health/version": ok({ revision: EXPECTED_SHA }),
       "/auth/well-known/jwks.json": ok({ keys: [{ alg: "RS256", kid: "new", kty: "RSA", use: "sig" }] }),
     }),
   });
