@@ -13,13 +13,14 @@ Independent TAK Auth backend hardening. The existing active-session inventory se
 
 ## Regression coverage added
 - More than 50 sessions: first page indicates truncation and supplies a usable cursor; second page reaches older sessions.
+- Disposable PostgreSQL 16 end-to-end integration now inserts 51 synthetic sessions with an identical microsecond timestamp, fetches both pages through the HTTP endpoint, and asserts 52 unique IDs (including the real test session), no duplicate/omitted synthetic IDs, and no IP/refresh-hash leakage.
 - Cursor canonicalization, malformed/extra cursor fields, invalid limits and invalid model options fail closed.
 - SQL ownership, expiry, revocation filter, deterministic ordering, tuple cursor, parameterization and sensitive-column exclusion.
 - Existing current-session preservation, reauthentication, foreign/nonexistent ID indistinguishability and safe response-field checks retained.
 
 ## Verification status
 - Source changes committed to `fix/session-inventory-pagination-20261214`.
-- Awaiting exact-head GitHub Actions CI. No local test execution is claimed.
+- Initial corrected head `135cba5c6c63022ec9b9320432c7465820a4743f` passed exact-head Backend CI run `49226004969` (unit suite, PostgreSQL 16 integration, credential guard, syntax, Compose health smoke and cleanup). A further real-PostgreSQL pagination integration test has since been added at `49c5217345a8f805a59acc6c38860f254970c526`; its exact-head CI is pending. No local test execution is claimed.
 - No merge, production deployment, database access, session revocation, account change, OTP/email/SMS, reset, key operation or external send performed.
 - Existing PRs #36–#38 remain untouched. V1 remains read-only in this workstream.
 
