@@ -1,3 +1,12 @@
+## 2026-12-14 03:05 EST — TAK Auth downstream OIDC discovery trust-boundary checkpoint
+
+- Scope stayed on the existing PR #39 branch; MIMT/V1 were read-only.
+- MIMT source main `17dd9ba7bde7290be18e10c1748d7d46b7dc7026`, `apps/api/src/auth/takatak.ts` blob `181aa24cbcdc13b857141b53a8b6946ec66a9421`: ID and handoff JWT verification pins `issuer: TAKATAK_ISSUER` and the intended audience, but OIDC discovery models only `token_endpoint` and `jwks_uri`. `getDiscovery()` checks only HTTP success + field presence, then follows those URLs; it does not validate a discovery `issuer` field, HTTPS, or approved/same-origin endpoints.
+- MIMT `apps/api/test/auth.test.ts` blob `170b8a16d8c51ed793ef0745bf2e034e40a0907f` explicitly rejects a wrong ID-token audience. It does not explicitly cover wrong ID-token issuer, unknown KID, discovery issuer mismatch, non-HTTPS/cross-origin token endpoint, or non-HTTPS/cross-origin JWKS URI. Handoff tests separately reject wrong issuer/audience and foreign signing keys.
+- This is source-level consumer evidence only. Do not call it a live misconfiguration. Remediation belongs to the MIMT owning lane, not this backend PR.
+- The exact owner STOP condition is unchanged: confirm canonical issuer; provide public Auth KID list + configured handoff KID; identify the deliberate merged-JWKS publisher and URL containing both families; confirm real public client IDs, shared-vs-multiple-client decision, and exact native/web redirect allowlist. Those inputs are required before the planned wrong-issuer/KID/keyset-split acceptance matrix can be completed without guessing.
+- No production re-probe, no runtime/secret inspection, no MIMT/V1 write, no auth transaction, no merge/deploy/restart, no email/OTP/SMS, logout/revocation, reset, purchase or database mutation.
+
 
 ## 2026-12-14 02:05 EST — final client compatibility / JWKS audit checkpoint
 
