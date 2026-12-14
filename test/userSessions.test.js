@@ -119,6 +119,9 @@ test("session pagination rejects malformed, oversized and noncanonical cursors",
     { limit: "0" }, { limit: "51" }, { limit: "1.5" }, { limit: "-1" },
     { cursor: "not-base64" }, { cursor: Buffer.from('{"id":"bad"}').toString("base64url") },
     { cursor: Buffer.from(JSON.stringify({ id: OTHER, lastActivity: "2026-12-14T06:00:00.123Z", extra: true })).toString("base64url") },
+    { cursor: Buffer.from(JSON.stringify({ id: OTHER, lastActivity: "2026-02-30T06:00:00.123456Z" })).toString("base64url") },
+    { cursor: Buffer.from(JSON.stringify({ id: OTHER, lastActivity: "2026-04-31T06:00:00.123456Z" })).toString("base64url") },
+    { cursor: Buffer.from(JSON.stringify({ id: OTHER, lastActivity: "2026-01-01T24:00:00.123456Z" })).toString("base64url") },
   ]) {
     const res = response();
     await listUserSessions(request({ query }), res);
@@ -245,4 +248,5 @@ test("session model rejects malformed pagination inputs before database access",
   await assert.rejects(Session.listActiveForUser(OWNER, { limit: 0 }), /page size/);
   await assert.rejects(Session.listActiveForUser(OWNER, { limit: 51 }), /page size/);
   await assert.rejects(Session.listActiveForUser(OWNER, { cursor: { id: "bad", lastActivity: CURSOR_TIME } }), /cursor/);
+  await assert.rejects(Session.listActiveForUser(OWNER, { cursor: { id: OTHER, lastActivity: "2026-02-30T06:00:00.123456Z" } }), /cursor/);
 });
