@@ -1,3 +1,14 @@
+## 2026-12-14 01:14 EST — session inventory pagination
+
+| Priority | Task | Exact closure evidence | State |
+|---|---|---|---|
+| P1 | Make every active session visible beyond the first 50 | Exact-head CI green; UI consumes `hasMore` / `nextCursor`; page-boundary tests cover >50 records and timestamp ties | Draft branch `fix/session-inventory-pagination-20261214`; CI/review pending |
+| P0 | Verify actual production deployment | Authorized Coolify service/runtime SHA/rollback receipt and public health/version/JWKS responses tied to approved SHA/KID | BLOCKED; no authenticated read-only runtime receipt |
+| P0 | Production PostgreSQL and historical-account reconciliation | Verified PG16 backup + isolated restore, SELECT-only audits and original archive/account/session reconciliation | BLOCKED; no production DB access or archive |
+| P0 | Controlled authentication acceptance | Separately authorized non-customer Google/email-code session journey on verified SHA | BLOCKED; no OTP/email permitted in this task |
+
+---
+
 ## 2026-12-13 UTC — Next verification
 
 Compare the release on Coolify with the merged commit, check the public routes again and confirm the private dashboard and refresh using a controlled authenticated session. Keep real email, SMS, logout, historical phone conversion, archive import and resets out of this verification. Backup and read-only reconciliation, external key consumers and a provider-backed Upmind check remain open.
