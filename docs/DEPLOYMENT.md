@@ -39,7 +39,7 @@ Signed by Codex, 2026-12-13 UTC.
 
 No database migration or new environment variable is needed; the endpoints use the existing PostgreSQL `sessions` table and existing verified Bearer token middleware. After the exact commit is deployed to the **confirmed LIVE Coolify service**, the API contract is:
 
-- `GET /user/sessions` — authenticated user only; returns up to 50 unexpired, non-revoked sessions sorted by `lastActivity`, with `id`, `createdAt`, `lastActivity`, `expiresAt`, sanitized `deviceInfo`, and `current`. IP addresses and refresh-token hashes are never returned.
+- `GET /user/sessions` — authenticated user only; returns one page of unexpired, non-revoked sessions sorted deterministically by `lastActivity DESC, id DESC`, with `id`, `createdAt`, `lastActivity`, `expiresAt`, sanitized `deviceInfo`, and `current`. Default/max page size is 50; optional `limit` accepts 1–50 and optional opaque base64url `cursor` continues after the previous page. Response preserves `sessions` and adds `hasMore` and `nextCursor` (null when complete). Requests without query parameters preserve the original first-page behavior. IP addresses and refresh-token hashes are never returned.
 - `DELETE /user/sessions/:sessionId` — revokes a single active session only when it belongs to the caller. It rejects the current session with 409 (use `POST /auth/logout`) and returns the same 404 for foreign or missing sessions.
 - `POST /user/sessions/revoke-others` — atomically marks every other unexpired session for the caller as revoked and preserves the current authenticated session.
 
