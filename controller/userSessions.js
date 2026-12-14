@@ -17,6 +17,17 @@ function parsePageSize(value) {
   return parsed >= 1 && parsed <= DEFAULT_PAGE_SIZE ? parsed : null;
 }
 
+function validCursorTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6}Z$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1];
+}
+
 function decodeCursor(value) {
   if (value === undefined) return null;
   if (typeof value !== "string" || value.length === 0 || value.length > MAX_CURSOR_LENGTH ||
@@ -28,9 +39,7 @@ function decodeCursor(value) {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
         Object.keys(parsed).sort().join(",") !== "id,lastActivity" ||
         typeof parsed.id !== "string" || !SESSION_ID.test(parsed.id) ||
-        typeof parsed.lastActivity !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(parsed.lastActivity) ||
-        !Number.isFinite(Date.parse(parsed.lastActivity))) return undefined;
+        !validCursorTimestamp(parsed.lastActivity)) return undefined;
     return { id: parsed.id, lastActivity: parsed.lastActivity };
   } catch {
     return undefined;
