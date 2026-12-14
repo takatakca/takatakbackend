@@ -1,3 +1,11 @@
+## 2026-12-14 01:22 EST — exact-head pagination CI completed
+
+- PR #39 latest head `c42dac839323d583ee1f555a092736a3029d2a1a` passed exact-head Backend CI run [49226280027](https://github.com/takatakca/takatakbackend/actions/runs/49226280027): credential guard, npm ci, syntax checks, full npm test suite, disposable PostgreSQL 16 HTTP session integration, Compose health smoke and cleanup all SUCCESS.
+- The PostgreSQL integration includes 51 synthetic sessions sharing one microsecond timestamp; both API pages return 52 unique sessions exactly once, preserve the authenticated current session and exclude IP/refresh-hash leakage.
+- PR #39 remains OPEN/DRAFT/unmerged. CI is source/isolated-test evidence only, not a production deployment receipt. No live SHA, PG16 backup/restore, archive reconciliation or controlled production session acceptance is proven.
+
+---
+
 ## 2026-12-14 01:20 EST — pagination integration coverage addendum
 
 - Exact corrected source head 135cba5c6c63022ec9b9320432c7465820a4743f passed Backend CI run 49226004969: credential guard, syntax, npm test, PostgreSQL integration, Compose health smoke and cleanup all SUCCESS.
