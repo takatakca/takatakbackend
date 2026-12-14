@@ -36,7 +36,7 @@ Verified in `takatakca/takatakbackend` source at main SHA `cce175614e388a85e787f
 
 Clerk advertises session management and immediate session revocation. TAKATAK already stores active sessions but did not expose a self-service device/session inventory or revoke-other-sessions API. The useful, low-coupling parity feature added here is:
 
-- `GET /user/sessions`: return up to 50 unexpired, non-revoked sessions belonging only to the authenticated user; mark the current session.
+- `GET /user/sessions`: return active sessions belonging only to the authenticated user; mark the current session and paginate with a default/max page size of 50, deterministic keyset cursor, and explicit `hasMore` / `nextCursor`.
 - `DELETE /user/sessions/:sessionId`: revoke one other active session, with owner and expiry checks; reject attempts to revoke the current session through this endpoint (use the existing logout route).
 - `POST /user/sessions/revoke-others`: atomically revoke all other active sessions while preserving the current one.
 - Both revocation actions require a server-verified session created within the last 10 minutes. Refreshing an access token does not extend this window because the check uses the immutable session `createdAt`. If the window has elapsed, the client must complete the existing sign-in/OTP flow again.
