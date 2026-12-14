@@ -2,6 +2,17 @@
 const db = require("../config/connectDb");
 const repository = require("./relational");
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function validCursorTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{6}Z$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1];
+}
+
 module.exports = repository("takatak_backend.sessions", ["_id","userId","refreshHash","createdAt","lastActivity",
   "expiresAt","revoked","deviceInfo","ip"]);
 
@@ -15,7 +26,7 @@ module.exports.listActiveForUser = async (userId, options = {}) => {
   if (cursor !== null && (
     typeof cursor !== "object" ||
     typeof cursor.lastActivity !== "string" ||
-    !Number.isFinite(Date.parse(cursor.lastActivity)) ||
+    !validCursorTimestamp(cursor.lastActivity) ||
     typeof cursor.id !== "string" || !SESSION_ID.test(cursor.id)
   )) throw new TypeError("Invalid session cursor");
 
