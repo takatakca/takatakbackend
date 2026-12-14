@@ -1,3 +1,31 @@
+## 2026-12-14 05:28 EST / 10:28 UTC — TAK Auth downstream consumer hardening / exact-head CI receipts
+
+**Verdict: SOURCE AND TEST PROGRESS VERIFIED; NOT 100% LIVE VERIFIED.** This checkpoint continues the same TAK Auth audit and does not duplicate the existing backend PR #36–#39 work.
+
+### Downstream source/CI work
+
+| Consumer | PR / exact head | CI evidence | Result |
+|---|---|---|---|
+| MIMT primary | [#3](https://github.com/takatakca/mimt/pull/3), `a8eb3874072b5253b840a224da1cdf4388a3a476` | [49261788780](https://github.com/takatakca/mimt/actions/runs/49261788780) SUCCESS | typecheck; API 184 passed / 10 existing skips; 16 new discovery tests; mobile 29 and shared 6; build/static checks |
+| MIMTCAAPP mirror | [#212](https://github.com/takatakca/mimtcaapp/pull/212), `eaa2c4e28a9b5f1be6b5d3f298558274665a1f68` | [49261804563](https://github.com/takatakca/mimtcaapp/actions/runs/49261804563) SUCCESS; PG [49261804656](https://github.com/takatakca/mimtcaapp/actions/runs/49261804656) SUCCESS | 1,214 passed / 141 existing skips, typecheck/build/E2E; PostgreSQL migration/schema and repo-contract tests 1,355/1,355, zero skips |
+| ALKAO | [#141](https://github.com/takatakca/Alkao.ca/pull/141), `a050659990e0b258492994e08773df4f675c9fef` | [49263058396](https://github.com/takatakca/Alkao.ca/actions/runs/49263058396) SUCCESS | 814/814 tests, typecheck and container build; issuer required, HTTPS and same-origin JWKS |
+| R2NETTE | [#79](https://github.com/takatakca/r2neet/pull/79), `c60a28143b01c74ec1b4113e14028a5a25f9419b` | [49263457095](https://github.com/takatakca/r2neet/actions/runs/49263457095) SUCCESS | 971/971 tests, safety invariants, container build/start, typecheck/build; discovery issuer exact-match, same-origin endpoints, no guessed fallback |
+| CO-WORK | [#17](https://github.com/takatakca/co-work.ca-montreal-launch/pull/17), `3820b36092588f675e7e2a2d60487b71c947bcb2` | [49264774771](https://github.com/takatakca/co-work.ca-montreal-launch/actions/runs/49264774771) FAILURE; earlier [49264230304](https://github.com/takatakca/co-work.ca-montreal-launch/actions/runs/49264230304) FAILURE | all three jobs ended without step records; job-log endpoint returned BlobNotFound 404. Root cause unavailable; no CI pass is claimed. PR remains DRAFT. |
+
+### Security changes in these PRs
+
+- MIMT primary + mirror: require exact Discovery issuer; require HTTPS endpoints; allow only issuer origin plus explicitly approved `TAKATAK_ALLOWED_ENDPOINT_ORIGINS`; validate `TAKATAK_JWKS_URL` before exchanging authorization code; discovery/token requests refuse redirects; JWKS retrieval uses manual redirects and no-store; remote JWKS cache reduced to ten minutes. Synthetic tests cover issuer mismatch/missing, insecure/credentialed/cross-origin endpoints, allowlist, explicit override, wrong token issuer, unknown KID, nonce mismatch and redirect policy. This does **not** create the actual merged Auth + MIMT handoff JWKS or settle client/nonce policy.
+- ALKAO: fail closed unless a clean HTTPS `SUPABASE_JWT_ISSUER` is configured with a verification key; explicit JWKS URL must be HTTPS and share issuer origin; local verifier pins issuer, audience `authenticated`, role, UUID subject and explicit algorithm list. `.env.example` documents the source/live candidate but no production value was set.
+- R2NETTE: require exact Discovery issuer; reject insecure/cross-origin endpoints; fail closed if discovery missing/malformed/unavailable instead of silently guessing endpoints; disable redirects on discovery/token/userinfo/Auth calls; preserve manual redirect only for validated consent handoff; ten-minute discovery cache. Existing `phone` scope is untouched pending owner decision.
+- CO-WORK: new verifier binds `SUPABASE_URL` host to `COWORK_AUTH_PROJECT_REF`, pins issuer + audience for local asymmetric verification, restricts explicit JWKS URL to same HTTPS origin, and keeps exact-project `/user` as the authoritative compatibility fallback with manual redirects/no-store. Synthetic tests are registered through the existing API test runner, but GitHub Actions did not produce step logs; this branch is not CI-certified.
+
+### Live evidence and owner gates
+
+- Latest available public GET sample remains 2026-12-14 09:35 UTC, not a fresh 10:28 probe: Supabase Discovery issuer `https://pcjfahhlozsseqqevimi.supabase.co/auth/v1`; public ES256 KID `e17e2689-2d2c-4112-941b-64c3ee49d0f9`; backend health OK/ready at served SHA `8e3614626d847e720c0c62a0ae9291486c0f844c` (43 behind backend main), legacy RSA KID `takatak-2026-12`; V1 public health/login/MIMT JWKS returned HTTP 503. No token issuance/authentication or current V1 served SHA was proven.
+- Exact owner inputs still missing: confirm canonical issuer; public Auth KID(s) + configured MIMT handoff KID; merged-JWKS publisher + exact URL containing both families; actual web/mobile client IDs and shared-vs-separate choice; registered redirects/API allowlist; nonce and phone-scope policy. PPP/BOLON/BMBD source still requests `phone`; do not change without owner decision.
+- Exact operator inputs still missing: authorized read-only Coolify service identity, deployed SHA/image, health/version, served JWKS KID, logs and rollback evidence. CO-WORK is explicitly not deployed/live-certified.
+- All PRs remain unmerged. No production OAuth transaction, OTP/email/SMS, external send, logout/revocation, reset, runtime secret/key access/change, DB action, purchase, merge, approval, restart or deployment. Do not treat CI or the 09:35 public GET sample as current production sign-in acceptance.
+
 ## 2026-12-14 09:41 UTC — successor recheck (GPT-6.2 Chat)
 
 VERDICT: NO-GO — NOT 100% LIVE VERIFIED. This was a read-only successor recheck; no application/runtime source was changed.
