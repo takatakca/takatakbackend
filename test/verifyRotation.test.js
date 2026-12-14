@@ -42,10 +42,22 @@ test("fails when the legacy key or kid is still served and the SHA differs", asy
   assert.ok(results.every((r) => !String(r.detail).includes(legacyN)));
 });
 
- test("matching revision on HTTP error and missing expected kid fail independently", async () => {
+test("invalid expected SHA or KID fails before any GET", async () => {
+  let requests = 0;
+  const fetchImpl = async () => { requests++; throw new Error("unexpected network request"); };
+  await assert.rejects(verifyRotation({
+    baseUrl: "https://backend.takatak.ca", expectedSha: "abc123", expectedKid: "new-kid", legacyN, fetchImpl,
+  }), /full 40-character/);
+  await assert.rejects(verifyRotation({
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, expectedKid: "  ", legacyN, fetchImpl,
+  }), /full 40-character/);
+  assert.equal(requests, 0);
+});
+
+test("matching revision on an HTTP error still fails", async () => {
   const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const results = await verifyRotation({
-    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, legacyN,
+    baseUrl: "https://backend.takatak.ca", expectedSha: EXPECTED_SHA, expectedKid: "new-kid", legacyN,
     fetchImpl: fakeFetch({
       "/health/live": ok({ status: "ok" }), "/health/ready": ok({ status: "ready" }),
       "/health/version": { status: 503, body: { revision: EXPECTED_SHA } },
@@ -53,7 +65,7 @@ test("fails when the legacy key or kid is still served and the SHA differs", asy
     }),
   });
   assert.deepEqual(results.filter(r => !r.ok).map(r => r.name), [
-    "/health/version revision equals EXPECTED_SHA", "JWKS kid equals EXPECTED_KID",
+    "/health/version revision equals EXPECTED_SHA",
   ]);
 });
 
