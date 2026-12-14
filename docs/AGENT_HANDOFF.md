@@ -1,3 +1,14 @@
+## 2026-12-14 01:14 EST — session inventory pagination branch (GPT-6.2)
+
+- **Task:** close the source-level 50-session truncation gap without changing authentication authority or revocation semantics.
+- **Branch:** `fix/session-inventory-pagination-20261214`; based on `main`; backend PR will be opened as draft after documentation commit.
+- **Changed source:** `models/Session.js`, `controller/userSessions.js`, `test/userSessions.test.js`. Keyset order is `lastActivity DESC, _id DESC`; cursor carries exact UTC microseconds; page size defaults to 50 and is bounded 1–50. Query remains owner-scoped, active, unexpired and parameterized.
+- **Tests:** pagination past 50, cursor/limit validation, SQL constraints and existing revoke/re-auth edge cases. Exact-head CI is the required test execution; no local execution is claimed.
+- **Safety:** no V1 edits; PRs #36–#38 untouched; no merge, deployment, production DB/session/account action, OTP/email/SMS, reset, key change or external send.
+- **Next:** open/inspect the draft PR, wait for exact-head CI, fix only evidence-backed failures, and leave merge/deployment gated. Production runtime SHA, PG16 backup/restore, archive reconciliation and real controlled-session acceptance remain blocked on authorized operator evidence.
+
+---
+
 ## 2026-12-13 UTC — Refresh and dashboard release
 
 Parent `abc2fd4`. Changes cover `controller/{authSession,refreshController,userDashboard}.js`, signing, phone and Upmind helpers, release scripts, tests and documentation. The PostgreSQL 16 test uses disposable data and simulated mail. Check with `npm test`, `npm run test:postgres` on isolated loopback PostgreSQL and `node scripts/check-tracked-secrets.js`.
