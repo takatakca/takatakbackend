@@ -1,3 +1,12 @@
+## 2026-12-14 01:14 EST — session inventory pagination (draft only)
+
+- New independent backend branch `fix/session-inventory-pagination-20261214` adds bounded keyset pagination for active sessions, with strict cursor/limit validation and stable timestamp-microsecond ordering. The endpoint preserves safe fields and owner scoping, and adds `hasMore` / `nextCursor` without removing the existing `sessions` field.
+- Regression tests cover 51+ sessions, cursor round-trip and malformed inputs, SQL owner/expiry/revocation constraints, and existing session-revocation edge cases.
+- Exact-head CI is pending; no local execution is claimed. This is source work only, not a production fix receipt. PR #36–#38 and the separate V1/mobile lane were not changed.
+- Production deployment SHA, public health/JWKS, PG16 backup/restore, archive reconciliation and controlled real-session acceptance remain unverified. No deployment, DB access/write, account operation, OTP/email/SMS, reset, key operation or external send.
+
+---
+
 ## 2026-12-13 UTC — Code compared with production
 
 Refresh preserves current profile claims and rotates the opaque credential once per successful request. Private signing material must be injected through the environment. Ten-digit Canadian and US numbers normalize to +1. Upmind linking requires an exact, unique customer email and brand. Confirmed dashboard sections survive an independent provider failure.
