@@ -31,6 +31,25 @@ function request(extra = {}) {
   return { user: { id: OWNER, sid: CURRENT }, params: {}, query: {}, ...extra };
 }
 
+test("session inventory rejects missing owner or invalid session before database access", async t => {
+  t.mock.method(Session, "listActiveForUser", async () => {
+    assert.fail("database must not be queried without an authenticated owner and session");
+  });
+
+  for (const user of [
+    { sid: CURRENT },
+    { id: OWNER },
+    { id: OWNER, sid: "not-a-uuid" },
+    undefined,
+  ]) {
+    const res = response();
+    await listUserSessions(request({ user }), res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.headers["Cache-Control"], "private, no-store");
+    assert.deepEqual(res.body, { error: "Authenticated session required" });
+  }
+});
+
 test("session inventory returns only the authenticated user's safe session fields", async t => {
   t.mock.method(Session, "listActiveForUser", async (owner, options) => {
     assert.equal(owner, OWNER);
