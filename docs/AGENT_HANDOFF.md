@@ -1,3 +1,15 @@
+## 2026-12-14 03:40 EST — TAK Auth successor live-readiness recheck
+
+**Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** This pass re-read the current GitHub handoff, WORKLOG, PR #39, issue #7 and Drive journal before taking one public read-only check. No active source task was duplicated.
+
+- Current PR #39 exact head before this note: `b9ecc308d3b895cdc0b3ce910c07068cef660af9`; PR remains OPEN / DRAFT / UNMERGED / mergeable. Main is `02bb7debd52a7983688f2b7b125d50827a2f2f83`; branch compare is 46 ahead / 0 behind.
+- Exact-head Backend CI run `49242967012` and job `151493742311` are COMPLETED / SUCCESS. Credential guard, npm ci, syntax, unit tests (140/140), PostgreSQL 16 integration (1/1), isolated Compose stack/three health routes and cleanup all passed. This is CI-only evidence, not production health.
+- PR #39 latest discussion and issue #7 latest comment remain at 2026-12-14 08:08 UTC; no owner response or submitted review after that point was found. Drive journal's latest pre-checkpoint entry is 08:21 UTC.
+- New read-only public GET attempt against source-derived Supabase Auth discovery and JWKS candidates (`https://pcjfahhlozsseqqevimi.supabase.co/auth/v1/.well-known/openid-configuration` and `.../.well-known/jwks.json`) failed in this verifier environment with curl exit 6 / `Could not resolve host`. No HTTP status, TLS evidence, discovery issuer, JWKS body or KID was received. This is not a claim of global DNS/origin outage; it does not validate or invalidate the source-derived candidate.
+- **Exact Matt/owner stop:** confirm canonical issuer; provide public Auth KID list + configured MIMT handoff KID; name the merged-JWKS publisher and exact URL containing both key families; confirm actual public client IDs and shared-vs-separate web/mobile decision; provide registered web/native redirects and API allowlist; confirm mandatory nonce and phone-scope policy. Do not infer any of these from sample env values.
+- **Exact operator stop:** authorized operator must supply read-only Coolify service identity, deployed SHA, health/version, served JWKS KID and rollback evidence. Until then no live service identity, served build, health or rollback receipt is established.
+- Stop here per owner gate. No further production probe, auth transaction, runtime-secret inspection, MIMT/V1 write, email/external send, purchase, reset, logout, DB mutation, merge or deployment.
+
 ## 2026-12-14 08:16 UTC — TAK Auth successor: consumer inventory, exact-head review and acceptance matrix
 
 **Verdict: BLOCKED — NOT 100% LIVE VERIFIED.** Main SHA at review: `02bb7debd52a7983688f2b7b125d50827a2f2f83`. The only branch write in this pass was the existing PR #39 branch `fix/session-inventory-pagination-20261214`; no downstream consumer, V1, production environment or database was changed.
