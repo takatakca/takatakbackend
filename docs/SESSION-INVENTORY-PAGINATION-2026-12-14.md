@@ -20,7 +20,7 @@ Independent TAK Auth backend hardening. The existing active-session inventory se
 
 ## Verification status
 - Source changes committed to `fix/session-inventory-pagination-20261214`.
-- Initial corrected head `135cba5c6c63022ec9b9320432c7465820a4743f` passed exact-head Backend CI run `49226004969` (unit suite, PostgreSQL 16 integration, credential guard, syntax, Compose health smoke and cleanup). A further real-PostgreSQL pagination integration test has since been added at `49c5217345a8f805a59acc6c38860f254970c526`; its exact-head CI is pending. No local test execution is claimed.
+- Initial corrected head `135cba5c6c63022ec9b9320432c7465820a4743f` passed exact-head Backend CI run `49226004969` (unit suite, PostgreSQL 16 integration, credential guard, syntax, Compose health smoke and cleanup). A further real-PostgreSQL pagination integration test was added, then verified on final PR head `c42dac839323d583ee1f555a092736a3029d2a1a`: exact-head CI run `49226280027` COMPLETED/SUCCESS, including all unit tests, PG16 HTTP integration, credential guard, syntax, Compose smoke and cleanup. No local test execution is claimed.
 - No merge, production deployment, database access, session revocation, account change, OTP/email/SMS, reset, key operation or external send performed.
 - Existing PRs #36–#38 remain untouched. V1 remains read-only in this workstream.
 
