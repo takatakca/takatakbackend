@@ -1,3 +1,11 @@
+## 2026-12-14 01:20 EST — PostgreSQL pagination integration addendum
+
+- Exact corrected head 135cba5c6c63022ec9b9320432c7465820a4743f passed run 49226004969 (all Backend CI steps SUCCESS, including npm test, PostgreSQL integration, Compose smoke and cleanup).
+- Follow-up added to integration/postgres-session.js: create 51 disposable synthetic sessions with tied microsecond lastActivity values, call the actual HTTP endpoint for both pages, assert all 52 IDs unique and present, current session retained, no IP/refreshHash leakage. New head 49c5217345a8f805a59acc6c38860f254970c526; exact-head CI pending.
+- Continue to keep PR #39 DRAFT. No V1 changes, no merge/deploy, no production DB/session/account action.
+
+---
+
 ## 2026-12-14 01:14 EST — session inventory pagination branch (GPT-6.2)
 
 - **Task:** close the source-level 50-session truncation gap without changing authentication authority or revocation semantics.
