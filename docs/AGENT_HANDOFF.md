@@ -1,4 +1,13 @@
 
+## 2026-12-14 02:05 EST — final client compatibility / JWKS audit checkpoint
+
+- Code head `253684dee1fd9cac3354720a441ea97ed2ada852` passed exact-head CI [49233273378](https://github.com/takatakca/takatakbackend/actions/runs/49233273378) SUCCESS. Revalidated the final branch's code after the restored missing-owner/invalid-`sid` regression test. No V1 changes.
+- Compatibility: `routes/handler.js` keeps `GET /user/sessions` behind `authMiddleware`. The existing `sessions` property and row shape are unchanged; `hasMore` and `nextCursor` are additive. Omitting query params preserves the original first-page behavior; default/max page size is 50. No V1 source consumer of `/user/sessions` was found. V1 native mobile is a distinct Supabase Auth + SecureStore session; its device-seen route is not the backend inventory.
+- Corrected API documentation to reflect the cursor contract: README commit `dd517761ff61ef81c539f13081f26085a6de2e0b`, DEPLOYMENT commit `d62027be4a1dfc5a4e7d01d1eca7d25c4266ac53`, COMPETITIVE-REVIEW commit `e8c682066d291a5290c136635ce3359aefb9321b`. This is docs-only; final exact-head CI is pending after the remaining checkpoint commits.
+- JWKS: legacy backend `/auth/well-known/jwks.json` publishes its injected RSA RS256 public key with `JWT_KEY_ID`; V1's Bluesky, KnowledgeAI and MIMT handoff JWKS are separate keys/contracts. MIMT API is an explicit OIDC/JWKS consumer, resolving `jwks_uri` via issuer discovery or `TAKATAK_JWKS_URL`, and uses that keyset for both TAKATAK ID tokens and MIMT handoff tokens. V1's MIMT handoff docs require a deliberately merged keyset containing the TAKATAK issuer keys plus the separate MIMT handoff key. The live MIMT issuer, discovery URI, explicit JWKS override and merged set are runtime configuration and not visible in source; no changes made.
+- PPP/BOLON/BMBD source integrations use the TAKATAK Supabase Auth OIDC issuer and fetch that issuer's own `/.well-known/jwks.json`, not the legacy backend JWKS. Their live env overrides are unverified. No direct V1 consumer of the legacy backend session inventory or JWKS endpoint found in the inspected source.
+- Keep PR #39 OPEN/DRAFT/unmerged. No OTP, SMS, email, revocation, logout, secrets/keys, DB/account action, merge, deployment, reset, purchase or external message. Next: final exact-head CI, preserve separate owner/operator runtime and actual MIMT JWKS config gates.
+
 ## 2026-12-14 02:05 EST — PR #39 client compatibility and JWKS consumer audit
 
 ### Session pagination compatibility
