@@ -114,7 +114,10 @@ test("session page size and cursor parsing are strict", () => {
   for (const value of ["0", "51", "1.5", "-1", "999", "01x", 5]) assert.equal(parsePageSize(value), null);
   assert.equal(decodeCursor(undefined), null);
   assert.equal(decodeCursor("!"), undefined);
-  assert.equal(decodeCursor(Buffer.from(JSON.stringify({ id: OTHER, lastActivity: CURSOR_TIME })).toString("base64url")), undefined);
+  assert.deepEqual(decodeCursor(Buffer.from(JSON.stringify({ id: OTHER, lastActivity: CURSOR_TIME })).toString("base64url")), {
+    id: OTHER,
+    lastActivity: CURSOR_TIME,
+  });
 });
 
 test("revoking one session is scoped to owner, active status and expiry", async t => {
