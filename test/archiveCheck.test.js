@@ -136,3 +136,15 @@ test("archive accepts explicit offset, Extended JSON date and optional schema-de
   assert.equal(report.importWouldSucceed, true);
   assert.deepEqual(report.issues, {});
 });
+
+test("session date wrappers cannot silently normalize invalid calendar dates or guess a timezone", async t => {
+  const [u, s] = archive(t, [user(1)], [
+    session({ expiresAt: { $date: "2026-02-30T10:00:00Z" } }),
+    session({ _id: "00000000-0000-4000-8000-00000000000b", expiresAt: { $date: "2026-01-02T10:00:00" } }),
+    session({ _id: "00000000-0000-4000-8000-00000000000c", createdAt: { $date: 1767261600000.5 } }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, false);
+  assert.deepEqual(report.issues.unparseable_session_line, { count: 3, lines: [1, 2, 3] });
+  assert.ok(!JSON.stringify(report).includes("2026-02-30"));
+});

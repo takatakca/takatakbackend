@@ -24,6 +24,20 @@ function validTimestamp(value) {
   return d >= 1 && d <= days[m - 1];
 }
 
+// Validate the raw Extended JSON date before the shared reviver can normalize
+// an impossible calendar date or interpret a timezone-less date locally.
+function sessionRevive(key, value) {
+  if (["expiresAt", "createdAt", "lastActivity"].includes(key) && value &&
+      typeof value === "object" && Object.keys(value).length === 1 && Object.hasOwn(value, "$date")) {
+    const raw = value.$date;
+    const integerEpoch = typeof raw === "number" || (typeof raw === "string" && /^-?\d+$/.test(raw));
+    if (integerEpoch ? !Number.isSafeInteger(Number(raw)) : !validTimestamp(raw)) {
+      throw new Error("Invalid session archive date");
+    }
+  }
+  return revive(key, value);
+}
+
 function classifyPhone(raw) {
   if (typeof raw !== "string" && typeof raw !== "number") return { reason: "missing" };
   try {
@@ -35,7 +49,7 @@ function classifyPhone(raw) {
   }
 }
 
-async function* ndjson(filename) {
+async function* ndjson(filename, reviver = revive) {
   const input = fs.createReadStream(filename);
   const lines = createInterface({ input, crlfDelay: Infinity });
   try {
@@ -43,7 +57,7 @@ async function* ndjson(filename) {
     for await (const line of lines) {
       number++;
       if (!line.trim()) continue;
-      try { yield { number, row: JSON.parse(line, revive) }; }
+      try { yield { number, row: JSON.parse(line, reviver) }; }
       catch { yield { number, row: null }; }
     }
   } finally { lines.close(); input.destroy(); }
@@ -83,7 +97,7 @@ async function checkArchive(usersFile, sessionsFile) {
 
   let sessions = 0;
   const sessionIds = new Set();
-  for await (const { number, row } of ndjson(sessionsFile)) {
+  for await (const { number, row } of ndjson(sessionsFile, sessionRevive)) {
     sessions++;
     if (!row || typeof row !== "object") { note("unparseable_session_line", number); continue; }
     if (row._id == null || row._id === "") note("session_missing_id", number);
