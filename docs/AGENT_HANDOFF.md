@@ -493,3 +493,47 @@ _Operational principle: compare deployed SHA and live behavior before claiming a
 - Additional release-gate finding: `mimtcaapp` mobile workflows read repository variables `TAKATAK_ISSUER` and `TAKATAK_MOBILE_CLIENT_ID`; Android only emits a warning when either is absent and allows the build to continue with TAKATAK sign-in disabled. The warning says the app falls back to SMS-only login, which conflicts with the current owner policy for TAK Auth (email code or Google only; SMS/Twilio paused).
 - No change was made to either MIMT repository from this TAK Auth workstream. Before consumer certification/cutover, require one explicit matrix row for MIMT containing: canonical Supabase Auth issuer URL, discovery URL, merged JWKS URL, expected auth KID(s), expected MIMT handoff KID, client IDs/redirect URIs (public metadata only), and a release check that fails closed when required TAKATAK public variables are absent. Add negative tests for wrong issuer, missing discovery/JWKS key, wrong KID/audience and handoff-only/auth-only keyset splits. Existing token-validation tests do not substitute for this deployment-config gate.
 - Safety: no OTP/email/SMTP/SMS, no logout/session revocation, no key/secret/provider change, no production DB/account action, no merge/deploy/restart, no reset, purchase or external send.
+
+
+## 2026-12-14 02:45 EST — MIMT consumer contract / owner gate (read-only)
+
+### Source-derived canonical Supabase Auth endpoints (not live-verified)
+
+- V1 production project ref in repository source: `pcjfahhlozsseqqevimi`.
+- Expected OIDC issuer: `https://pcjfahhlozsseqqevimi.supabase.co/auth/v1`.
+- Expected discovery: `https://pcjfahhlozsseqqevimi.supabase.co/auth/v1/.well-known/openid-configuration`.
+- Expected Supabase Auth JWKS: `https://pcjfahhlozsseqqevimi.supabase.co/auth/v1/.well-known/jwks.json`.
+- Basis: V1 production project identity in `docs/TAKATAK_PRODUCTION_PROMOTION.md` / production CI env; Supabase's official OIDC docs define the issuer and discovery paths and its signing-key docs define the JWKS path. No endpoint was fetched; no production re-probe occurred. Treat these as the exact source-derived canonical values pending owner confirmation of the actual Auth issuer/domain.
+
+### JWKS split: handoff-only route is not merged
+
+- V1 route `src/app/api/integrations/mimt/jwks/route.ts`, blob `2feb5cdc522294399eb0f1551bb3e5e7b23faa6c`, returns `{ keys: [mimtHandoffJwk(config)] }`: one RSA public handoff key with the configured `TAKATAK_MIMT_HANDOFF_KID`.
+- It does not include Supabase Auth keys and is not a merged JWKS. V1's activation handoff note says MIMT must consume a keyset containing both Auth public keys and the handoff key and leaves the merged-set publisher to be decided. No distinct merged endpoint/publisher is identified in current source.
+- Expected Auth KID(s): not present in source; require owner-provided public JWKS metadata (or later explicitly authorized read-only verification, which this instruction forbids).
+- Expected handoff KID: actual value is owner-only `TAKATAK_MIMT_HANDOFF_KID` in Coolify. `mimt-handoff-1` appears only in synthetic source tests and is not evidence of the production value.
+
+### Public client / redirect source facts and unresolved registration
+
+- MIMT sample env files show `mimt-mobile` and `mimt-web`; these are examples, not verified registered public client IDs.
+- MIMT mobile code builds its callback with `AuthSession.makeRedirectUri({ scheme: "mimt", path: "oauthredirect" })`, yielding the source-derived native redirect candidate `mimt://oauthredirect` (scheme `mimt` is in app config).
+- MIMT web callback is `https://app.mimt.ca/auth/callback` when served from the production app origin.
+- API has one `TAKATAK_CLIENT_ID` used for the server-side authorization-code exchange and ID-token audience check. Web and mobile build configuration expose separate client-ID variables. If they are genuinely distinct registrations, the current single API client-ID setting is insufficient unless the owner chooses a shared client or approves an explicit multi-client mapping. `TAKATAK_REDIRECT_URIS` is an optional API allowlist; the production value is not available.
+- Existing MIMT owner handoff records that `TAKATAK_ISSUER` / `TAKATAK_CLIENT_ID` are not visible as repository variables/secrets and that the owner must set the TAKATAK values. Do not attempt to inspect secrets or organization variables as a workaround.
+
+### Existing negative-test coverage (read-only review)
+
+- MIMT API tests already reject an ID token with the wrong audience and a handoff token with the wrong audience; they also cover nonce mismatch and an unauthorized redirect URI.
+- The same test file does not explicitly test wrong issuer or wrong KID. It injects a synthetic local JWKS with a test KID, so it does not prove the real merged JWKS contains both Auth and handoff KIDs.
+- No downstream tests were added here. User scope is documentation on this existing TAK Auth PR #39 branch only; MIMT/V1 are not modified.
+
+### STOP — exact owner inputs required before the next step
+
+Matt/owner must provide or explicitly confirm all of the following:
+1. Canonical issuer URL for MIMT, including confirmation that the source-derived Supabase issuer above is the configured issuer.
+2. Public Supabase Auth KID list and the configured `TAKATAK_MIMT_HANDOFF_KID` (KID strings/public metadata only; no private key).
+3. Who publishes the merged JWKS and its exact URL, with evidence that its `keys` array contains every expected Auth KID plus the configured handoff KID. The existing V1 handoff route alone does not satisfy this.
+4. Actual registered public client ID(s), decision whether web/mobile share one client or require multi-client support, and the exact authorized web/native redirect URI list plus API `TAKATAK_REDIRECT_URIS` allowlist.
+
+Until those owner inputs are supplied, do not guess, inspect runtime secrets, re-probe production, add/claim negative test completion, or proceed with consumer configuration. Once the contract is approved, the next test delta is explicit wrong-issuer and wrong-KID rejection plus existing wrong-audience coverage against a merged test JWKS, including auth-only/handoff-only split rejection and one positive merged-keyset case.
+
+Safety: no production re-probe, no V1/MIMT change, no merge/deploy/restart, no email/OTP/SMS, logout/revocation, reset, purchase, secret/key change or database mutation.
