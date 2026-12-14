@@ -70,9 +70,13 @@ test("51st session is reachable through deterministic keyset pagination", async 
     expiresAt: "expires",
     deviceInfo: "Device",
   }));
+  let calls = 0;
   t.mock.method(Session, "listActiveForUser", async (_owner, value) => {
     options = value;
-    return firstPage;
+    calls += 1;
+    return calls === 1 ? firstPage : [{
+      _id: THIRD, createdAt: "created", lastActivity: "older", expiresAt: "expires", deviceInfo: "Device",
+    }];
   });
   const first = response();
   await listUserSessions(request({ query: { limit: "50" } }), first);
@@ -82,10 +86,6 @@ test("51st session is reachable through deterministic keyset pagination", async 
   assert.deepEqual(options, { limit: 50, cursor: null });
 
   const secondCursor = first.body.nextCursor;
-  t.mock.method(Session, "listActiveForUser", async (_owner, value) => {
-    options = value;
-    return [{ _id: THIRD, createdAt: "created", lastActivity: "older", expiresAt: "expires", deviceInfo: "Device" }];
-  });
   const second = response();
   await listUserSessions(request({ query: { cursor: secondCursor } }), second);
   assert.equal(second.body.sessions.length, 1);
