@@ -1,3 +1,31 @@
+## 2026-12-15 13:06 EST — successor live recheck
+
+**Disposition: NO-GO — LIVE is not certified.** The production API is publicly reachable according to the latest operator receipt, but it serves an older revision and does not match application-source main.
+
+- Application-source main at the start of this documentation-only pass: 02bb7debd52a7983688f2b7b125d50827a2f2f83. Exact Backend CI #422 / run 49099607259 is completed SUCCESS. This is isolated build/test evidence, not a deployment receipt. The workflow contains a test job only; no deployment job is configured in this repository.
+- Latest operator-reported read-only observation: [issue #7 comment 7744834747](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7744834747), posted 2026-12-15 13:04:57 EST, recording direct probes from 13:01:59 to 13:03:44 EST. It reports HTTP 200 for /health/live, /health/ready, /health/version and /auth/well-known/jwks.json on https://backend.takatak.ca; liveness/readiness bodies were ok / ready. /health/version served 8e3614626d847e720c0c62a0ae9291486c0f844c, reported as 43 commits behind source main 02bb7de. JWKS KID was takatak-2026-12. The verifier passed 6/7 checks; exact revision parity was the failing gate. Unauthenticated /user/dashboard returned 401, which confirms only that anonymous access is rejected, not that a controlled customer dashboard works.
+- The same operator receipt says Coolify's own health endpoint returned 200, while the application deployment queue/history returned 401 and the browser showed the sign-in screen. The GitHub deployments list was empty. Do not infer that no external Coolify deployment exists; no authenticated resource/deployment record or active image digest was inspected.
+- Independent checks from this session at 2026-12-15 13:06 EST: getent ahostsv4 backend.takatak.ca exited 2; HTTPS curl GET to /health/version exited 6 / HTTP 000 (could not resolve host); the four web-reader opens were inaccessible. This is limited to this verifier path and is not evidence of a global DNS/origin outage or a replacement for the positive operator receipt.
+- Current plugin discovery reports Google Drive as DISABLED_BY_ADMIN, NOT_AVAILABLE, installed=false. A 2026-12-13 PR #36 comment had reported that Drive was re-enabled in a prior session; this pass had no Drive connector or connected browser context, so no current Drive note was read or appended. Do not repeat the old status as a confirmed Drive project state; this is only current connector availability in this session.
+
+### Open release gates
+
+1. **P0 — exact runtime release:** inspect the correct Coolify backend resource using an authorized existing session; capture resource identity, repository/branch, checked-out commit, configured SOURCE_COMMIT, active container image digest, previous/rollback image, PostgreSQL volume identity and deployment logs. Reconcile these before any redeploy. The served SHA is not equal to main.
+2. **P0 — data protection and PostgreSQL:** no verified production PostgreSQL 16 backup/restore receipt, dedicated SELECT-only audit role, current audit:sessions / audit:phones / audit:cutover receipts, original users/sessions NDJSON preflight or account/session ownership reconciliation is recorded. Do not import or alter the database.
+3. **P0 — controlled auth acceptance:** no controlled non-customer test identity or authenticated dashboard/refresh acceptance receipt. No OTP, login/logout, reset or account action was attempted.
+4. **P0 — SMTP / PR #33:** keep PR #33 draft and unmerged. The required production no-send TLS/AUTH handshake has no receipt, and its second gate requires an explicitly authorized delivery; the current instruction prohibits email.
+5. **P0 — signing/JWKS consumer migration:** public KID currently reported as takatak-2026-12, but the full owner-confirmed code, partner and non-code consumer inventory and migration receipts remain open. Do not retire legacy auth or alter keys.
+6. **P1 — archive decisions:** the real archive counts, per-record zero-prefixed phone mapping and Upmind random-initial-password/no-stored-password confirmation remain outstanding.
+7. **P1 — logs:** destination, retention, encryption, least-privilege access, backup and successful restore evidence remain missing.
+8. **P1 — continuity mirror:** no Drive update was possible in this pass because the connector is currently unavailable in this session.
+
+Open drafts remain unmerged: #33 (SMTP dependency gate), #36 (signing-key inventory/docs), #37 (rotation verifier regression tests), #38 (archive session preflight), and #39 (session-inventory pagination). Their exact-head CI results are recorded in the 2026-12-15 handoff and do not certify LIVE.
+
+No source-code change, merge, deployment, production DB/data mutation, outbound communication, SMS, reset/logout, account creation, code entry, secret/key access or payment was performed in this pass.
+
+---
+---
+
 ## 2026-12-13 UTC — Code compared with production
 
 Refresh preserves current profile claims and rotates the opaque credential once per successful request. Private signing material must be injected through the environment. Ten-digit Canadian and US numbers normalize to +1. Upmind linking requires an exact, unique customer email and brand. Confirmed dashboard sections survive an independent provider failure.
