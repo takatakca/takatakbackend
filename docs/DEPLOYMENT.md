@@ -1,3 +1,34 @@
+## 2026-12-15 13:06 EST — fresh operator LIVE receipt and runtime mismatch
+
+**Result: NO-GO.** The latest operator record is positive for HTTP reachability but negative for release parity.
+
+- [Issue #7 comment 7744834747](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7744834747), posted 2026-12-15 13:04:57 EST, records direct GET observations from 13:01:59 to 13:03:44 EST. It reports HTTP 200 for:
+  - [https://backend.takatak.ca/health/live](https://backend.takatak.ca/health/live)
+  - [https://backend.takatak.ca/health/ready](https://backend.takatak.ca/health/ready)
+  - [https://backend.takatak.ca/health/version](https://backend.takatak.ca/health/version)
+  - [https://backend.takatak.ca/auth/well-known/jwks.json](https://backend.takatak.ca/auth/well-known/jwks.json)
+- The reported liveness/readiness bodies were ok / ready. The version endpoint served 8e3614626d847e720c0c62a0ae9291486c0f844c, 43 commits behind application-source main 02bb7debd52a7983688f2b7b125d50827a2f2f83. The JWKS KID was takatak-2026-12. The existing rotation verifier passed 6 of 7 checks; the exact revision check failed. Anonymous GET /user/dashboard returned 401. This is not an authenticated dashboard acceptance test.
+- Coolify itself reportedly returned HTTP 200 for its health route, but the application queue/history returned 401 and the UI displayed sign-in. GitHub's deployment list was empty. The repository workflow runs CI only; it has no deployment job. No deployment was initiated or verified by this checkpoint.
+- Independent recheck from this ChatGPT verifier at 2026-12-15 13:06 EST could not resolve backend.takatak.ca: getent ahostsv4 exit 2; curl GET /health/version exit 6 / HTTP 000; the web reader could not open any of the four routes. These are verifier-path failures only and do not override the positive operator-reported 13:01–13:03 GET results or prove global DNS/origin failure.
+
+### Required operator inspection before release
+
+1. In the already-authorized Coolify session, identify the exact application resource whose source is takatakca/takatakbackend / main; do not choose by service-name guess.
+2. Read only: capture the source checkout commit, configured SOURCE_COMMIT, active container image digest, active/previous deployment IDs or images, persistent PostgreSQL volume identity, rollback target and deployment logs. Redact all secrets and customer information. Compare the source commit and image digest with the approved main release.
+3. Before any promotion, provide verified PostgreSQL 16 backup and isolated restore evidence, plus the dedicated SELECT-only audit access and original archive reconciliation described in this runbook. Do not deploy over or initialize the production identity database on an assumption.
+4. Only after the resource, data protection and deployment approval gates are satisfied, promote the exact approved commit through the configured provider mechanism. Then run:
+   
+   git fetch origin main
+   BASE_URL=https://backend.takatak.ca EXPECTED_SHA="$(git rev-parse origin/main)" EXPECTED_KID="takatak-2026-12" node scripts/verify-rotation.js
+
+   Require 7/7 and retain timestamped HTTP 200 responses plus the exact runtime revision and provider deployment/image receipt. The KID must be independently owner-confirmed; the command is read-only and does not deploy.
+5. Complete controlled authenticated acceptance and owner-supplied JWKS consumer inventory separately. No email, OTP, SMS, logout, reset, account change or secret entry is allowed by the current task.
+
+The latest operator receipt is linked above; this pass did not obtain a Coolify login, production deployment record, image digest or a current independently probed HTTP response. Previous 2026-12-13 live receipts remain historical. Do not label the backend 100% LIVE until exact deployed SHA equals approved main and all remaining gates are closed.
+
+---
+---
+
 ## 2026-12-13 UTC — Independent public HTTPS check
 
 At 01:53 UTC `https://backend.takatak.ca` returned 200 for [/health/live](https://backend.takatak.ca/health/live), [/health/ready](https://backend.takatak.ca/health/ready), [/health/version](https://backend.takatak.ca/health/version) and [JWKS](https://backend.takatak.ca/auth/well-known/jwks.json). Revision `8e3614626d84` resolves to the merge of #22. The seven checks passed against that revision, including a single RS256 signing key with the documented identifier and a different modulus from the retired key. `GET /user/dashboard` without credentials returned 401. [V1 dashboard](https://takatak.ca/dashboard) redirected to sign-in. This establishes public reachability. No Coolify control-plane receipt or authenticated dashboard proof was obtained.
