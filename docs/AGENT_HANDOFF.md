@@ -1,3 +1,20 @@
+## 2026-12-15 13:45 EST — successor addendum: public probe could not reach either host
+
+- **Latest positive operator receipt:** issue #7 comment 7745837086, posted 13:40:44 EST; reports 8/8 GETs across two backend hosts HTTP 200 during 13:40:04–13:40:14 EST. Six version observations returned 8e3614626d847e720c0c62a0ae9291486c0f844c; live verifier remained 6/7, with exact revision mismatch.
+- **SHA clarification:** latest application-source commit is 02bb7debd52a7983688f2b7b125d50827a2f2f83. Current full main branch tip is 4bf39c7e8e6b0fadf6d207e66d0d537447499885; five commits between source SHA and branch tip are Markdown documentation-only. Exact push CI #468 / 49611378858 for full main is completed SUCCESS. The runtime has not been shown to serve either 02bb7de or 4bf39c7.
+- **Fresh re-probe:** 13:44:34–13:45:31 EST. Five GET paths (health/live, health/ready, health/version, JWKS, anonymous dashboard) on backend.takatak.ca and the documented historical Coolify sslip hostname all failed before HTTP, curl exit 6 / HTTP 000, hostname could not resolve. The same five paths pinned to the documented historic VPS2 address 209.145.49.63 with backend.takatak.ca Host/SNI failed connect, curl exit 7 / HTTP 000. Web reader failed to open all ten hostname URLs. Cloudflare and Google DNS-over-HTTPS resolver hostnames themselves could not resolve from this network. This describes this verifier path only; no global outage claim.
+- **7-control disposition:** the 13:40 operator test passed 6/7; exact version SHA is the known failure. This new probe obtained no HTTP status at all, so cannot re-confirm 200 live/ready/version/JWKS or 401 dashboard. The earlier anonymous dashboard 401 is historical evidence only. No new live SHA/KID observed.
+- **Coolify blocker:** latest operator report says the Coolify app queue/history returned 401 and browser showed the sign-in screen. No authenticated Coolify service record, current checkout, SOURCE_COMMIT, active image digest, deployment logs, previous image or rollback proof received. Do not blindly re-deploy.
+- **Drive:** plugin discovery currently returns Google Drive DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false; no Drive read/write capability was available, so no Drive append or read-back is claimed.
+- **This pass:** added the 13:45 EST re-probe record at the top of WORKLOG.md, docs/PROJECT_STATUS.md, docs/TASK_QUEUE.md, docs/DEPLOYMENT.md and this file. Append-only; old entries retained. No application code, runtime, database, account, secrets, PR state or deployment was changed. No external send, email, OTP/SMS, login/logout, reset, payment, purchase or upgrade.
+- **Next exact operator step:** open the existing authorized Coolify session and inspect the backend resource read-only, including active queue/events referenced by the 13:40 handoff, source checkout SHA, SOURCE_COMMIT, actual image digest, current/previous images, PostgreSQL volume and rollback. Establish backup/restore and SELECT-only/archive reconciliation. Only after the correct image is identified and separately approved should one release be considered. Obtain independent 7/7 verification against the current full main HEAD (currently 4bf39c7; app-source code SHA 02bb7de) and owner-approved KID.
+- **Verdict:** NO-GO LIVE; TAKATAK_DONE is not authorized by the evidence.
+
+Attribution: GPT-6; not Matt-signed.
+
+---
+---
+
 ## 2026-12-15 13:09 EST — successor handoff: LIVE SHA mismatch
 
 - **Last completed:** Read the required continuity files, verified the application-source baseline and exact-SHA CI, re-read the newest issue #7 operator receipt and current PR heads, repeated safe public GETs where this verifier could reach them, and wrote append-only checkpoints to WORKLOG.md, docs/PROJECT_STATUS.md, docs/TASK_QUEUE.md and docs/DEPLOYMENT.md.
