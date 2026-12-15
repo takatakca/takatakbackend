@@ -1,3 +1,21 @@
+## 2026-12-15 13:45 EST — re-probe continuation / NO-GO
+
+| Priority | Gate | Fresh evidence | Exact next action |
+|---|---|---|---|
+| P0 | Public HTTP health/readiness/version/JWKS | 13:44:34–13:45:31 EST: five GETs on backend.takatak.ca and five on the historically documented Coolify sslip host all failed before HTTP (curl exit 6 / HTTP 000). Web reader could not open either host. | Obtain a fresh operator-run GET-only receipt from a resolver-capable network or authorized runtime path; retain HTTP code, body, timestamp, host and response headers. |
+| P0 | Runtime revision parity | Latest positive operator receipt [#7745837086](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7745837086) at 13:40:44 EST: 8 GET/200 across both backend hosts, but runtime remained 8e3614626d847e720c0c62a0ae9291486c0f844c. Verifier 6/7; exact SHA failed. | Confirm Coolify checkout, SOURCE_COMMIT, active image digest and deployed artifact before any promotion. Run verifier against the current approved branch HEAD and require exact SHA. |
+| P0 | Dashboard unauthenticated gate | Last positive recorded 401 is in earlier 13:04 / 13:06 operator evidence. This pass could not establish a response. | Recheck GET /user/dashboard from the same network after public hostname access returns; expect 401 without credentials. Do not sign in or run a customer session test under this order. |
+| P0 | Branch/code target | Application source remains 02bb7debd52a7983688f2b7b125d50827a2f2f83. Full main HEAD is now 4bf39c7e8e6b0fadf6d207e66d0d537447499885 due five Markdown-only commits. Current main push CI #468 / 49611378858 is completed SUCCESS. | Continue to distinguish source-code SHA from documentation-only branch tip. For release certification use the actual current approved main SHA and its provenance; do not silently ignore later docs commits. |
+| P0 | Coolify provenance / rollback | Operator receipt says the deployment queue/history is 401 and the browser requires sign-in; no deployment receipt/image digest exists. Direct pinned request to historical VPS2 IP 209.145.49.63 failed before HTTP in this verifier. | Existing authorized operator inspects correct Coolify app in read-only mode: repository/branch, checkout, SOURCE_COMMIT, image digest, queue/history, active/previous images, rollback target and PostgreSQL volume. No duplicate release attempt. |
+| P0 | PostgreSQL protection | Verified backup/restore, SELECT-only audits and archive reconciliation remain absent. | Verify PG16 backup and isolated restore; supply SELECT-only role and original users/sessions archives, then run documented read-only audits only. No import or database write. |
+| P0 | JWKS and auth | Last positive KID was takatak-2026-12, but no KID or key response was obtained in this fresh pass; external consumer inventory and authenticated acceptance remain open. | Freshly verify valid JWKS, expected KID and old-key rejection from approved network; use owner-confirmed consumers. No key operation or customer login. |
+| P1 | Google Drive continuity | Plugin currently DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false. | Update Drive mirror only after an authorized connector is available; verify by read-back. |
+
+**Next operator step:** from the existing authorized Coolify session, inspect the backend resource and image history read-only, including the events around 13:08:52–13:09:31 EST referenced by the 13:40 handoff. Determine whether a release is in progress, compare source checkout with image digest and SOURCE_COMMIT, and verify the rollback image plus PostgreSQL volume/backup before any single approved promotion. Then obtain a fresh 7/7 receipt. Do not redeploy blindly.
+
+---
+---
+
 ## 2026-12-15 13:06 EST — successor continuation / NO-GO
 
 | Priority | Gate | Current evidence | Exact closure action |
