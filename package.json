@@ -28,7 +28,6 @@
     "googleapis": "^160.0.0",
     "jose": "^6.1.0",
     "jsonwebtoken": "^9.0.2",
-    "jwk-to-pem": "^2.0.7",
     "nodemailer": "^7.0.3",
     "pg": "^8.23.1",
     "redis": "^5.5.6",

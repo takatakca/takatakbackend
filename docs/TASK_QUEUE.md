@@ -1,3 +1,13 @@
+## 2026-12-15 UTC — Release and residual findings
+
+1. Identify the actual upstream for the public API and record the running revision, retained rollback image and public key identifiers with the coordinator. Confirm health and exact version after any approved change.
+2. Verify consumer acceptance of the signing key and the private dashboard with an authorized test identity. Require a read-only source, counts and a tested backup before any #7 historical reconciliation.
+3. Review #33 separately. Run MIME, address parsing, recipient restrictions, simulated transport and session tests against the selected supported release. Repeat both audit modes and record any exceptions without sending a message.
+
+Signed by Codex on 15 December 2026 UTC.
+
+---
+
 ## 2026-12-13 UTC — Next verification
 
 Compare the release on Coolify with the merged commit, check the public routes again and confirm the private dashboard and refresh using a controlled authenticated session. Keep real email, SMS, logout, historical phone conversion, archive import and resets out of this verification. Backup and read-only reconciliation, external key consumers and a provider-backed Upmind check remain open.

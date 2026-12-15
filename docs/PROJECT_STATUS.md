@@ -1,3 +1,15 @@
+## 2026-12-15 UTC — Dependency review
+
+Removed the unused JWK conversion import in `controller/Auth.js` and its dependency, then refreshed compatible locked tooling dependencies in `package.json` and `package-lock.json`. Full npm audit fell from six findings to one. Runtime audit fell from three to one. Nodemailer remains high severity. See #33 before changing its major version.
+
+Node 22 checks passed with 136/136 tests via `npm test`, the tracked-secrets guard and 1/1 register, dashboard, renewal and logout integration test via `npm run test:postgres` on disposable loopback PostgreSQL 16 with simulated email. No live credentials, deliveries, account updates or database changes.
+
+At 05:31 UTC, GET on `https://backend.takatak.ca` returned 200 for `/health/live`, `/health/ready`, `/health/version` and `/auth/well-known/jwks.json`. Version reported `8e3614626d847e720c0c62a0ae9291486c0f844c`. One RS256 signing key was published. Compared with main `02bb7debd52a7983688f2b7b125d50827a2f2f83`, that revision is 39 commits behind. Verify again with `git fetch origin main` and `git rev-list --count 8e3614626d847e720c0c62a0ae9291486c0f844c..origin/main`.
+
+Signed by Codex on 15 December 2026 UTC.
+
+---
+
 ## 2026-12-13 UTC — Code compared with production
 
 Refresh preserves current profile claims and rotates the opaque credential once per successful request. Private signing material must be injected through the environment. Ten-digit Canadian and US numbers normalize to +1. Upmind linking requires an exact, unique customer email and brand. Confirmed dashboard sections survive an independent provider failure.

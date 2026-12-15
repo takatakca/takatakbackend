@@ -1,3 +1,13 @@
+## 2026-12-15 UTC — Release identification
+
+At 05:31 UTC, GET on `https://backend.takatak.ca` returned 200 for `/health/live`, `/health/ready`, `/health/version` and `/auth/well-known/jwks.json`. Version reported `8e3614626d847e720c0c62a0ae9291486c0f844c`. One RS256 signing key was published. Compared with main `02bb7debd52a7983688f2b7b125d50827a2f2f83`, that revision is 39 commits behind. Verify again with `git fetch origin main` and `git rev-list --count 8e3614626d847e720c0c62a0ae9291486c0f844c..origin/main`.
+
+The available Coolify Compose application tracked main and reported healthy but did not identify this hostname in its domain field. Its latest returned deployment revision differed from the public revision. Establish the proxy mapping and rollback image before coordinator approval. No deployment or rollback performed. After an approved promotion, repeat the version and key comparison below against the exact release.
+
+Signed by Codex on 15 December 2026 UTC.
+
+---
+
 ## 2026-12-13 UTC — Independent public HTTPS check
 
 At 01:53 UTC `https://backend.takatak.ca` returned 200 for [/health/live](https://backend.takatak.ca/health/live), [/health/ready](https://backend.takatak.ca/health/ready), [/health/version](https://backend.takatak.ca/health/version) and [JWKS](https://backend.takatak.ca/auth/well-known/jwks.json). Revision `8e3614626d84` resolves to the merge of #22. The seven checks passed against that revision, including a single RS256 signing key with the documented identifier and a different modulus from the retired key. `GET /user/dashboard` without credentials returned 401. [V1 dashboard](https://takatak.ca/dashboard) redirected to sign-in. This establishes public reachability. No Coolify control-plane receipt or authenticated dashboard proof was obtained.

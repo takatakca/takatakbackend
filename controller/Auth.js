@@ -13,7 +13,6 @@ const { createSessionAndSetCookies } = require("./authSession")
 const { createClient, ensureUpmindClient } = require("../services/upmindService");
 const jwt = require('jsonwebtoken');
 const { loadPublicKey } = require("../utils/signingKeys");
-const jwkToPem = require("jwk-to-pem");
 const { log } = require('console');
 // const { importSPKI, exportJWK } = require("jose");
 

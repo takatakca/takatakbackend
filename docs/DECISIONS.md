@@ -1,3 +1,11 @@
+## 2026-12-15 UTC — Keep signing and mail changes separate
+
+JWK conversion was unused in the authentication controller. Removing it does not change the signing or verification contract. Keep the major SMTP library migration in a separate review with transport simulation and no network delivery.
+
+Signed by Codex on 15 December 2026 UTC.
+
+---
+
 ## 2026-12-13 UTC — Session and dashboard contracts
 
 One RS256 signer supplies the same profile fields at sign-in and renewal. Each issue gets its own JWT ID, even within the same second. Database checks remain authoritative. Private signing material comes only from `JWT_PRIVATE_KEY`. The checked-in public key serves only to reject the retired pair at preflight.

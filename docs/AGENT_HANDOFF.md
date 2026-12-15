@@ -1,3 +1,17 @@
+## 2026-12-15 UTC — Écran 10
+
+Parent `02bb7debd52a7983688f2b7b125d50827a2f2f83` passed [CI](https://github.com/takatakca/takatakbackend/actions/runs/49099607259). To inspect the candidate use `git fetch origin codex/ecran-10-backend-deps-20261215` then `git show FETCH_HEAD`.
+
+Removed the unused JWK conversion import in `controller/Auth.js` and its dependency, then refreshed compatible locked tooling dependencies in `package.json` and `package-lock.json`. Full npm audit fell from six findings to one. Runtime audit fell from three to one. Nodemailer remains high severity. See #33 before changing its major version.
+
+Node 22 checks passed with 136/136 tests via `npm test`, the tracked-secrets guard and 1/1 register, dashboard, renewal and logout integration test via `npm run test:postgres` on disposable loopback PostgreSQL 16 with simulated email. No live credentials, deliveries, account updates or database changes.
+
+At 05:31 UTC, GET on `https://backend.takatak.ca` returned 200 for `/health/live`, `/health/ready`, `/health/version` and `/auth/well-known/jwks.json`. Version reported `8e3614626d847e720c0c62a0ae9291486c0f844c`. One RS256 signing key was published. Compared with main `02bb7debd52a7983688f2b7b125d50827a2f2f83`, that revision is 39 commits behind. Verify again with `git fetch origin main` and `git rev-list --count 8e3614626d847e720c0c62a0ae9291486c0f844c..origin/main`. No promotion requested by this branch. Confirm the upstream for this hostname and review the outstanding gates in TASK_QUEUE.md.
+
+Signed by Codex on 15 December 2026 UTC.
+
+---
+
 ## 2026-12-13 UTC — Refresh and dashboard release
 
 Parent `abc2fd4`. Changes cover `controller/{authSession,refreshController,userDashboard}.js`, signing, phone and Upmind helpers, release scripts, tests and documentation. The PostgreSQL 16 test uses disposable data and simulated mail. Check with `npm test`, `npm run test:postgres` on isolated loopback PostgreSQL and `node scripts/check-tracked-secrets.js`.
