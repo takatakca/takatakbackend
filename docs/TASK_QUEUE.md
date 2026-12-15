@@ -1,3 +1,24 @@
+## 2026-12-15 13:06 EST — successor continuation / NO-GO
+
+| Priority | Gate | Current evidence | Exact closure action |
+|---|---|---|---|
+| P0 | Public backend SHA parity | Operator report 2026-12-15 13:01:59–13:03:44 EST: four required GETs returned HTTP 200; /health/version served 8e3614626d847e720c0c62a0ae9291486c0f844c, 43 commits behind source main 02bb7debd52a7983688f2b7b125d50827a2f2f83; verifier 6/7, revision check failed. | Inspect Coolify resource and running container; reconcile source commit, SOURCE_COMMIT, actual image digest, deployment event/log and rollback image. Do not redeploy blindly. |
+| P0 | Coolify resource provenance | Coolify service health reportedly HTTP 200, but application deployment queue/history 401 and UI shows sign-in; GitHub deployment list empty. | Operator opens the already-authorized Coolify session and supplies a redacted read-only resource/deployment receipt for takatakca/takatakbackend, branch main, source/revision/digest, persistent PostgreSQL volume and rollback target. |
+| P0 | PostgreSQL integrity | No verified PG16 backup/restore, dedicated SELECT-only role or production audit/archive reconciliation receipt. | Verify backup and isolated restore; supply SELECT-only role and authorized original users.ndjson / sessions.ndjson; run only documented read-only audits/preflight and reconcile aggregate ownership/counts. No importer or production writes. |
+| P0 | Auth acceptance | Anonymous dashboard returned 401; no controlled customer dashboard/refresh receipt. | Use a non-customer test identity only after separate authorization. Current order prohibits OTP/email, login/logout, reset or account changes. |
+| P0 | SMTP / PR #33 | PR #33 remains open/draft. No actual runtime handshake receipt; one real delivery is a separate merge gate. | Keep unmerged under the no-email order. Only perform the no-send handshake after authorized read-only runtime access; delivery needs distinct future permission. |
+| P0 | JWKS migration | Public KID reported as takatak-2026-12; full non-code/partner consumer list and migration receipts are not confirmed. | Obtain owner-supplied consumer inventory, match each consumer to live KID, then separately authorize any retirement/rotation. |
+| P1 | TK-BE-007 | Real archive counts, zero-prefixed phone policy and Upmind no-stored-password confirmation absent. | Make per-record decisions from real aggregate evidence; preserve backups; no inferred 0 → +234 conversion or password purge. |
+| P1 | Operational logs | No destination/retention/encryption/backup/restore receipt. | Owner selects destination and policy; test restore before sign-off. |
+| P1 | Drive continuity | Current plugin discovery says Drive DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false; prior 13 Dec note reports a temporary re-enable in a different session. | Make no Drive claim until an authorized Drive connector is available and a post-write read-back succeeds. |
+
+**Main code baseline at start:** 02bb7debd52a7983688f2b7b125d50827a2f2f83; Backend CI #422 / [49099607259](https://github.com/takatakca/takatakbackend/actions/runs/49099607259) completed SUCCESS (CI only). The four draft PRs #36–#39 and SMTP PR #33 remain unmerged. Exact-head CI: #36 [49265128503](https://github.com/takatakca/takatakbackend/actions/runs/49265128503), #37 [49252121255](https://github.com/takatakca/takatakbackend/actions/runs/49252121255), #38 [49252688096](https://github.com/takatakca/takatakbackend/actions/runs/49252688096), #39 [49246671734](https://github.com/takatakca/takatakbackend/actions/runs/49246671734), #33 [48812967963](https://github.com/takatakca/takatakbackend/actions/runs/48812967963): all reported completed SUCCESS for their specific PR heads, not production deploys. Keep all drafts untouched.
+
+**Next operator gesture:** open the existing authorized Coolify session and inspect the single resource sourced from takatakca/takatakbackend / main in read-only mode. Return a redacted receipt with checked-out commit, configured source SHA, active image digest, current and rollback deployments, PostgreSQL volume identity and clean deployment logs. Resolve source/image provenance and backup/restore first; only then consider a separately authorized promotion and require 7/7 exact-SHA verification.
+
+---
+---
+
 ## 2026-12-13 UTC — Next verification
 
 Compare the release on Coolify with the merged commit, check the public routes again and confirm the private dashboard and refresh using a controlled authenticated session. Keep real email, SMS, logout, historical phone conversion, archive import and resets out of this verification. Backup and read-only reconciliation, external key consumers and a provider-backed Upmind check remain open.
