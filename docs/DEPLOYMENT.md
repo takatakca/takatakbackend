@@ -1,3 +1,29 @@
+## 2026-12-15 13:45 EST — independent re-probe and status
+
+**NO-GO remains.** The newest positive operator sample is from 13:40 EST and still reports a stale runtime SHA.
+
+- Latest positive operator evidence: [issue #7 comment 7745837086](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7745837086), at 13:40:44 EST. It reports eight GETs across backend.takatak.ca and the other backend host returned HTTP 200 during 13:40:04–13:40:14 EST. Every reported version response returned 8e3614626d847e720c0c62a0ae9291486c0f844c. The live verifier passed 6/7; exact revision parity failed.
+- Current branch tip at that time and rechecked in this session is 4bf39c7e8e6b0fadf6d207e66d0d537447499885. Application-source code baseline remains 02bb7debd52a7983688f2b7b125d50827a2f2f83. The five commits between them modify documentation only. Full-main push CI #468 / 49611378858 is completed SUCCESS.
+- New independent GET attempts at 13:44:34–13:45:31 EST:
+  - backend.takatak.ca — /health/live, /health/ready, /health/version, /auth/well-known/jwks.json and /user/dashboard all failed DNS resolution, curl exit 6 / HTTP 000.
+  - Historical Coolify service URL dusatulxzkdyjwiqxyk1ivxs.209.145.49.63.sslip.io — same five GETs failed DNS resolution, curl exit 6 / HTTP 000.
+  - Pinned requests to the historical VPS2 IP 209.145.49.63 using backend.takatak.ca Host/SNI — same five GETs failed connection, curl exit 7 / HTTP 000.
+  - Web reader could not open all ten URLs on these two hostnames. cloudflare-dns.com and dns.google themselves failed DNS resolution from this verifier.
+- This result proves only that the current verifier could not resolve or reach those hosts. It does not establish global DNS failure, current-origin outage, or the service state. No new HTTP 200, 401, response body, served SHA or JWKS KID was obtained. The anonymous dashboard 401 from the previous operator report remains historical and was not re-confirmed.
+- The documented sslip URL and 209.145.49.63 are historical Coolify/VPS2 references; current origin and active resource identity have not been authenticated.
+
+### Exact remaining release steps
+
+1. Obtain a fresh read-only Coolify operator receipt identifying the actual resource, repo/branch, checkout SHA, SOURCE_COMMIT, active image digest, current/previous deployment IDs or images, PostgreSQL volume, rollback target and deployment logs. Resolve whether a release is already running; do not create duplicate deployments.
+2. Confirm PG16 backup and isolated restore, dedicated SELECT-only role and original users/sessions archive reconciliation before changing or promoting any production artifact.
+3. From a resolver-capable independent network, execute all four public GETs plus anonymous dashboard GET, record UTC/EST timestamp and HTTP status, then run the read-only verifier against the current approved main SHA and independently owner-approved KID. Require all seven checks.
+4. Run no OTP, authenticated customer session, logout, email, SMS, reset, account update, database import or secret operation under the current instruction.
+
+The full main SHA includes five Markdown-only commits after source SHA 02bb7de. Use the current branch HEAD for any final deployment parity; retain 02bb7de as the latest application-source code commit identifier. CI success is not deployment evidence.
+
+---
+---
+
 ## 2026-12-15 13:06 EST — fresh operator LIVE receipt and runtime mismatch
 
 **Result: NO-GO.** The latest operator record is positive for HTTP reachability but negative for release parity.
