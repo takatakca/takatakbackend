@@ -1,3 +1,22 @@
+## 2026-12-15 13:45 EST — fresh re-probe; NO-GO
+
+**Verdict: NO-GO — the latest positive operator measurement still reports the old runtime revision, and this independent verifier cannot reach either public backend host.**
+
+- Latest positive operator receipt: [issue #7 comment 7745837086](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7745837086), posted 13:40:44 EST. It reports eight GETs across the two backend hosts returned HTTP 200 from 13:40:04 to 13:40:14 EST. All six version observations remained 8e3614626d847e720c0c62a0ae9291486c0f844c. The verifier returned 6/7, failing the exact revision gate. The report states a 48-commit difference to full branch main after documentation-only commits.
+- SHA distinction: the latest application-source commit remains 02bb7debd52a7983688f2b7b125d50827a2f2f83. The full GitHub main branch tip is 4bf39c7e8e6b0fadf6d207e66d0d537447499885; the five intervening commits touch only WORKLOG.md, docs/PROJECT_STATUS.md, docs/TASK_QUEUE.md, docs/DEPLOYMENT.md and docs/AGENT_HANDOFF.md. The exact push CI for the current full main tip, run 49611378858 (#468), is completed SUCCESS. Thus 02bb7de remains the current code baseline, but it is no longer the full branch HEAD.
+- Fresh canonical-host re-probe at 13:44:34–13:45:31 EST: GET /health/live, /health/ready, /health/version, /auth/well-known/jwks.json and /user/dashboard all failed before HTTP, curl exit 6 / HTTP 000, because backend.takatak.ca did not resolve in this environment.
+- The same five GETs to the historically documented Coolify service URL dusatulxzkdyjwiqxyk1ivxs.209.145.49.63.sslip.io also failed DNS resolution (curl exit 6 / HTTP 000). Attempts pinned to the historic VPS2 IP 209.145.49.63 while retaining backend.takatak.ca Host/SNI failed to connect (curl exit 7 / HTTP 000) for all five paths. The IP and sslip host are historical documentation, not independently confirmed as the current origin.
+- The web reader could not open any of the ten routes on the two hostnames. DNS-over-HTTPS hostnames cloudflare-dns.com and dns.google also failed to resolve from this verifier. These facts characterize the present verifier path only; they do not prove global DNS failure or origin downtime.
+- Consequently, this pass did not obtain a fresh HTTP 200 for health/readiness/version/JWKS, a fresh 401 for anonymous dashboard, or a fresh runtime SHA/KID. The dashboard's latest recorded 401 is historical operator evidence, not a new measurement. The 13:40 operator receipt remains the newest positive LIVE sample.
+- Google Drive plugin discovery currently returns DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false. The older PR #36 comment reporting Drive access restored refers to another session; no current Drive note was read or written here.
+
+**Closure state:** application-source CI and full-main documentation CI are green, but LIVE parity is not. Coolify resource identity, actual checked-out commit, SOURCE_COMMIT, running image digest, deployment queue/history, rollback target and PostgreSQL volume/backup remain unconfirmed. The backend must not be marked TAKATAK_DONE.
+
+No application code, secrets, deployment, configuration, database, customer account/session, email, SMS, OTP, reset, logout, purchase or payment was changed or attempted.
+
+---
+---
+
 ## 2026-12-15 13:06 EST — successor live recheck
 
 **Disposition: NO-GO — LIVE is not certified.** The production API is publicly reachable according to the latest operator receipt, but it serves an older revision and does not match application-source main.
