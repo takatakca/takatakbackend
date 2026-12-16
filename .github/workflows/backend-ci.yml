@@ -18,7 +18,9 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        # Use the official PostgreSQL image from ECR Public to avoid Docker Hub
+        # anonymous-pull throttling before the test job has even checked out code.
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_PASSWORD: ci-only
         ports:
@@ -88,7 +90,12 @@ jobs:
           export JWT_PRIVATE_KEY="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 2>/dev/null)"
           export JWT_PUBLIC_KEY="$(echo "$JWT_PRIVATE_KEY" | openssl pkey -pubout)"
           override="$RUNNER_TEMP/backend-ci-ports.yaml"
-          echo 'services: {api: {ports: ["127.0.0.1::3000"]}}' > "$override"
+          printf '%s\n' \
+            'services:' \
+            '  api:' \
+            '    ports: ["127.0.0.1::3000"]' \
+            '  db:' \
+            '    image: public.ecr.aws/docker/library/postgres:16-bookworm' > "$override"
           export COMPOSE_FILE="compose.yaml:$override"
           trap 'docker compose down -v' EXIT
           docker compose up --build --wait --wait-timeout 150
