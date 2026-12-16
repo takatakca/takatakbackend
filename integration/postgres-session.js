@@ -188,6 +188,43 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   });
   assert.equal(listed.status, 200);
   assert.ok((await listed.json()).sessions.some(s => s.current && s.id === claims.sid));
+
+  // Exercise real PostgreSQL keyset pagination with 51 tied timestamps.
+  // The UUID tie-breaker and six-digit cursor precision must reach every row once.
+  const tieTime = "2026-12-01T12:00:00.123456Z";
+  const syntheticIds = [];
+  for (let index = 0; index < 51; index += 1) {
+    const id = randomUUID();
+    syntheticIds.push(id);
+    await db.query(`
+      INSERT INTO takatak_backend.sessions
+        (_id, "userId", "refreshHash", "createdAt", "lastActivity", "expiresAt", revoked, "deviceInfo", ip)
+      VALUES ($1::uuid, $2, $3, $4::timestamptz, $4::timestamptz, $5::timestamptz, false, $6, $7)
+    `, [id, userId, randomBytes(32).toString("hex"), tieTime, "2030-01-01T00:00:00.000Z", "Synthetic session " + index, "192.0.2.1"]);
+  }
+  const firstPageResponse = await fetch(base + "/user/sessions?limit=50", {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(firstPageResponse.status, 200);
+  const firstPage = await firstPageResponse.json();
+  assert.equal(firstPage.sessions.length, 50);
+  assert.equal(firstPage.hasMore, true);
+  assert.equal(typeof firstPage.nextCursor, "string");
+  const secondPageResponse = await fetch(base + "/user/sessions?cursor=" + encodeURIComponent(firstPage.nextCursor), {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(secondPageResponse.status, 200);
+  const secondPage = await secondPageResponse.json();
+  assert.equal(secondPage.sessions.length, 2);
+  assert.equal(secondPage.hasMore, false);
+  assert.equal(secondPage.nextCursor, null);
+  const allSessionIds = [...firstPage.sessions, ...secondPage.sessions].map(session => session.id);
+  assert.equal(new Set(allSessionIds).size, 52);
+  for (const id of syntheticIds) assert.ok(allSessionIds.includes(id));
+  assert.ok(allSessionIds.includes(claims.sid));
+  assert.equal(JSON.stringify([firstPage, secondPage]).includes("192.0.2.1"), false);
+  assert.equal(JSON.stringify([firstPage, secondPage]).includes("refreshHash"), false);
+
   assert.equal((await post("/auth/refresh", {}, { cookie: originalCookies })).status, 401);
   const logout = await post("/auth/logout", {}, { authorization: "Bearer " + accessToken });
   assert.equal(logout.status, 200);
