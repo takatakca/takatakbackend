@@ -77,6 +77,8 @@ test("production release preflight requires an injected signing key and matching
   assert.deepEqual(inspectReleaseEnvironment(vars, dir), { ok: true, errors: [] });
   const pathOnly = { ...vars, JWT_PRIVATE_KEY: "", PRIVATE_KEY_PATH: "ignored.pem" };
   assert.ok(inspectReleaseEnvironment(pathOnly, dir).errors.includes("JWT_PRIVATE_KEY is missing"));
+  assert.ok(inspectReleaseEnvironment({ ...vars, JWT_KEY_ID: "takatak-key" }, dir).errors
+    .some(message => message.includes("legacy signing key")));
 
   const missingDenylistRoot = makeRoot(t, sha);
   assert.ok(!inspectReleaseEnvironment(vars, missingDenylistRoot).ok, "missing public denylist blocks release");
