@@ -324,3 +324,16 @@ _Last verified: 2026-12-07 (GitHub code and CI only; main 100fcd1 CI success, ru
 - Testing currently mocks session authorization; no end-to-end production database, email, Twilio, Upmind or deployment verification has been performed.
 
 See `TASK_QUEUE.md`, `AGENT_HANDOFF.md`, `DEPLOYMENT.md`, `DECISIONS.md` and `SECURITY-AND-RELEASE.md`.
+## 2026-12-14 01:22 EST — exact-head pagination CI completed
+- PR #39 latest head `c42dac839323d583ee1f555a092736a3029d2a1a` passed exact-head Backend CI run [49226280027](https://github.com/takatakca/takatakbackend/actions/runs/49226280027): credential guard, npm ci, syntax checks, full npm test suite, disposable PostgreSQL 16 HTTP session integration, Compose health smoke and cleanup all SUCCESS.
+- The PostgreSQL integration includes 51 synthetic sessions sharing one microsecond timestamp; both API pages return 52 unique sessions exactly once, preserve the authenticated current session and exclude IP/refresh-hash leakage.
+- PR #39 remains OPEN/DRAFT/unmerged. CI is source/isolated-test evidence only, not a production deployment receipt. No live SHA, PG16 backup/restore, archive reconciliation or controlled production session acceptance is proven.
+## 2026-12-14 01:20 EST — pagination integration coverage addendum
+- Exact corrected source head 135cba5c6c63022ec9b9320432c7465820a4743f passed Backend CI run 49226004969: credential guard, syntax, npm test, PostgreSQL integration, Compose health smoke and cleanup all SUCCESS.
+- Added a further disposable PostgreSQL 16 HTTP integration case: 51 synthetic active sessions share one microsecond timestamp; page 1 + page 2 must return all 52 sessions exactly once, including the authenticated current session, while excluding IP and refresh-hash values. New head 49c5217345a8f805a59acc6c38860f254970c526; exact-head CI pending.
+- No production database, account, session, email/OTP, reset, key, merge or deployment action.
+## 2026-12-14 01:14 EST — session inventory pagination (draft only)
+- New independent backend branch `fix/session-inventory-pagination-20261214` adds bounded keyset pagination for active sessions, with strict cursor/limit validation and stable timestamp-microsecond ordering. The endpoint preserves safe fields and owner scoping, and adds `hasMore` / `nextCursor` without removing the existing `sessions` field.
+- Regression tests cover 51+ sessions, cursor round-trip and malformed inputs, SQL owner/expiry/revocation constraints, and existing session-revocation edge cases.
+- Exact-head CI is pending; no local execution is claimed. This is source work only, not a production fix receipt. PR #36–#38 and the separate V1/mobile lane were not changed.
+- Production deployment SHA, public health/JWKS, PG16 backup/restore, archive reconciliation and controlled real-session acceptance remain unverified. No deployment, DB access/write, account operation, OTP/email/SMS, reset, key operation or external send.
