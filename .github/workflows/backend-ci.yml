@@ -101,13 +101,24 @@ jobs:
           docker compose up --build --wait --wait-timeout 150
           image_id="$(docker compose images -q api | head -n 1)"
           test -n "$image_id"
+          echo "CI image ID: $image_id"
+          echo "Expected GitHub SHA: $SOURCE_COMMIT"
           label_revision="$(docker image inspect "$image_id" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
+          echo "OCI image revision label: $label_revision"
           test "$label_revision" = "$SOURCE_COMMIT"
           manifest_revision="$(docker compose exec -T api node -p 'require("./.build/release.json").revision')"
+          echo "In-image build manifest revision: $manifest_revision"
           test "$manifest_revision" = "$SOURCE_COMMIT"
           runtime_source="$(docker compose exec -T api node -p 'process.env.SOURCE_COMMIT')"
+          echo "Container SOURCE_COMMIT: $runtime_source"
           test "$runtime_source" = "$SOURCE_COMMIT"
           base="http://$(docker compose port api 3000)/health"
-          curl -fsS "$base/live" | jq -e '.status == "ok"'
-          curl -fsS "$base/ready" | jq -e '.status == "ready"'
-          curl -fsS "$base/version" | jq -e --arg sha "$SOURCE_COMMIT" '.revision == $sha'
+          live_json="$(curl -fsS "$base/live")"
+          echo "health/live: $live_json"
+          printf '%s' "$live_json" | jq -e '.status == "ok"'
+          ready_json="$(curl -fsS "$base/ready")"
+          echo "health/ready: $ready_json"
+          printf '%s' "$ready_json" | jq -e '.status == "ready"'
+          version_json="$(curl -fsS "$base/version")"
+          echo "health/version: $version_json"
+          printf '%s' "$version_json" | jq -e --arg sha "$SOURCE_COMMIT" '.revision == $sha'
