@@ -4,6 +4,34 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { postgresConfig } = require("../config/postgres");
 const { loadPrivateKey, loadPublicKey } = require("../utils/signingKeys");
+const { readBuildRevision } = require("../utils/releaseRevision");
+
+const REVISION_PATTERN = /^[0-9a-f]{40}$/i;
+
+function inspectBuildProvenance(env = process.env, root = path.resolve(__dirname, "..")) {
+  const errors = [];
+  const revision = readBuildRevision(root);
+  if (!revision) errors.push("Build revision manifest is missing or invalid");
+
+  const sourceCommit = typeof env.SOURCE_COMMIT === "string" ? env.SOURCE_COMMIT.trim() : "";
+  if (!REVISION_PATTERN.test(sourceCommit)) {
+    errors.push("SOURCE_COMMIT must be a full 40-character Git SHA");
+  } else if (revision && sourceCommit.toLowerCase() !== revision) {
+    errors.push("SOURCE_COMMIT does not match build revision manifest");
+  }
+
+  for (const name of ["RELEASE_SHA", "RENDER_GIT_COMMIT", "GIT_COMMIT_SHA"]) {
+    const value = typeof env[name] === "string" ? env[name].trim() : "";
+    if (!value) continue;
+    if (!REVISION_PATTERN.test(value)) {
+      errors.push(name + " must be a full 40-character Git SHA when set");
+    } else if (revision && value.toLowerCase() !== revision) {
+      errors.push(name + " does not match build revision manifest");
+    }
+  }
+
+  return { ok: errors.length === 0, revision, errors };
+}
 
 // Production-only offline preflight: validates configuration without printing
 // secret values or contacting customers, PostgreSQL, Twilio or Upmind.
@@ -21,6 +49,7 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
   if (env.JWT_KEY_ID === "takatak-key") {
     errors.push("JWT_KEY_ID still uses the known legacy signing key identifier");
   }
+  errors.push(...inspectBuildProvenance(env, root).errors);
   try { postgresConfig(env); } catch (error) { errors.push(error.message); }
   if (env.ISSUER) {
     try {
@@ -73,10 +102,10 @@ function inspectReleaseEnvironment(env = process.env, root = path.resolve(__dirn
 if (require.main === module) {
   const result = inspectReleaseEnvironment();
   if (result.ok) {
-    console.log("Release preflight passed (configuration only; no deployment or external API health verified).");
+    console.log("Release preflight passed (configuration and build provenance only; no deployment or external API health verified).");
   } else {
     for (const error of result.errors) console.error("Preflight:", error);
     process.exitCode = 1;
   }
 }
-module.exports = { inspectReleaseEnvironment };
+module.exports = { inspectBuildProvenance, inspectReleaseEnvironment };

@@ -92,6 +92,14 @@ jobs:
           export COMPOSE_FILE="compose.yaml:$override"
           trap 'docker compose down -v' EXIT
           docker compose up --build --wait --wait-timeout 150
+          image_id="$(docker compose images -q api | head -n 1)"
+          test -n "$image_id"
+          label_revision="$(docker image inspect "$image_id" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')"
+          test "$label_revision" = "$SOURCE_COMMIT"
+          manifest_revision="$(docker compose exec -T api node -p 'require("./.build/release.json").revision')"
+          test "$manifest_revision" = "$SOURCE_COMMIT"
+          runtime_source="$(docker compose exec -T api node -p 'process.env.SOURCE_COMMIT')"
+          test "$runtime_source" = "$SOURCE_COMMIT"
           base="http://$(docker compose port api 3000)/health"
           curl -fsS "$base/live" | jq -e '.status == "ok"'
           curl -fsS "$base/ready" | jq -e '.status == "ready"'
