@@ -7,3 +7,4 @@ keys/private.pem
 *.log
 test
 integration
+.build/

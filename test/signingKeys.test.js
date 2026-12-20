@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const Session = require("../models/Session");
@@ -19,6 +20,16 @@ function keyPair() {
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
     publicKeyEncoding: { type: "spki", format: "pem" },
   });
+}
+
+function makeReleaseRoot(t, revision) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "takatak-signing-preflight-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, ".build"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".build", "release.json"), JSON.stringify({ revision }));
+  fs.mkdirSync(path.join(root, "keys"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "..", "keys", "public.pem"), path.join(root, "keys", "public.pem"));
+  return root;
 }
 
 // Run with only the given key variables set, restoring the worker afterwards.
@@ -93,12 +104,12 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = "http://127.0.0.1:" + server.address().port;
 
   // No bearer token and no body: an expired access JWT must not block refresh.
   const refreshed = await fetch(base + "/auth/refresh", {
     method: "POST",
-    headers: { cookie: `sid=${sid}; refresh_token=${refreshToken}` },
+    headers: { cookie: "sid=" + sid + "; refresh_token=" + refreshToken },
   });
   assert.equal(refreshed.status, 200);
   const { accessToken } = await refreshed.json();
@@ -110,7 +121,7 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   // The verifier reads JWT_PUBLIC_KEY, not keys/public.pem.
   const logout = await fetch(base + "/auth/logout", {
     method: "POST",
-    headers: { authorization: `Bearer ${accessToken}` },
+    headers: { authorization: "Bearer " + accessToken },
   });
   assert.equal(logout.status, 200);
   assert.deepEqual(deleted, { _id: sid, userId });
@@ -121,24 +132,27 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   assert.equal(jwks.keys[0].kid, "takatak-env-2026");
 });
 
-test("release preflight accepts inline keys and rejects the exposed legacy public key", () => {
+test("release preflight accepts inline keys and rejects the exposed legacy public key", t => {
+  const buildSha = "a".repeat(40);
+  const root = makeReleaseRoot(t, buildSha);
   const vars = {
     NODE_ENV: "production",
     DATABASE_URL: "postgresql://localhost:5432/takatak",
+    SOURCE_COMMIT: buildSha,
     JWT_PRIVATE_KEY: Buffer.from(pair.privateKey).toString("base64"),
     JWT_PUBLIC_KEY: pair.publicKey.trim().replace(/\n/g, "\\n"),
     JWT_KEY_ID: "new-takatak-key-2026",
     ISSUER: "https://takatak.ca",
     CORS_ORIGINS: "https://takatak.ca,https://www.takatak.ca",
   };
-  assert.deepEqual(inspectReleaseEnvironment(vars), { ok: true, errors: [] });
+  assert.deepEqual(inspectReleaseEnvironment(vars, root), { ok: true, errors: [] });
 
   const exposed = fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8");
-  const result = inspectReleaseEnvironment({ ...vars, JWT_PUBLIC_KEY: exposed });
+  const result = inspectReleaseEnvironment({ ...vars, JWT_PUBLIC_KEY: exposed }, root);
   assert.ok(result.errors.some(message => message.includes("publicly exposed legacy key")));
   assert.ok(!JSON.stringify(result).includes("BEGIN"));
 
   const { JWT_PUBLIC_KEY: _omit, ...withoutPublic } = vars;
-  assert.ok(inspectReleaseEnvironment(withoutPublic).errors
+  assert.ok(inspectReleaseEnvironment(withoutPublic, root).errors
     .some(message => message.includes("JWT_PUBLIC_KEY (or PUBLIC_KEY_PATH) is missing")));
 });
