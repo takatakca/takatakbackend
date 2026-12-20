@@ -2,67 +2,62 @@
 const User = require("../models/User");
 const { getOrders, getInvoices, getTickets } = require("../services/upmindService");
 
-/**
- * Fetch only the authenticated legacy user's data.
- * Product-specific tenant dashboards must implement a separate entitlement-
- * checked tenancy layer; this endpoint must not cross-link merchant records.
- */
-async function getUserDashboard(req, res) {
+// Keep independently confirmed sections when another Upmind endpoint is down.
+// A missing or incomplete list must never produce a numerical zero.
+async function loadSection(load, clientId) {
+  if (!clientId) return { status: "not_linked", rows: [] };
   try {
-    // upmindClientId has select:false in the schema; opt in for this owner only.
+    const rows = await load(clientId);
+    if (Array.isArray(rows)) return { status: "available", rows };
+  } catch {
+    // Provider details (including URLs or credentials) do not belong in the response.
+  }
+  return { status: "unavailable", rows: [] };
+}
+
+async function getUserDashboard(req, res) {
+  res.set("Cache-Control", "private, no-store");
+  try {
     const user = await User.findById(req.user.id).select("+upmindClientId");
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
+    if (!user) return res.status(404).json({ error: "User not found" });
 
-    let orders = [];
-    let invoices = [];
-    let tickets = [];
-    let integrationStatus = user.upmindClientId ? "available" : "not_linked";
-    if (user.upmindClientId) {
-      try {
-        [orders, invoices, tickets] = await Promise.all([
-          getOrders(user.upmindClientId),
-          getInvoices(user.upmindClientId),
-          getTickets(user.upmindClientId),
-        ]);
-      } catch (err) {
-        integrationStatus = "unavailable";
-        console.error("Upmind dashboard unavailable:", err.message);
-      }
-    }
-
-    // A missing account link is not proof of zero orders, invoices or tickets.
-    // Only a successful Upmind response can provide numerical totals.
-    const failed = integrationStatus !== "available";
-    const summary = {
-      totalOrders: failed ? null : orders.length,
-      totalInvoices: failed ? null : invoices.length,
-      unpaidInvoices: failed ? null : invoices.filter(i => i.status === "unpaid").length,
-      activeTickets: failed ? null : tickets.filter(t => t.status === "open").length,
+    const [orders, invoices, tickets] = await Promise.all(
+      [getOrders, getInvoices, getTickets].map(load => loadSection(load, user.upmindClientId))
+    );
+    const sections = { orders: orders.status, invoices: invoices.status, tickets: tickets.status };
+    const available = Object.values(sections).filter(status => status === "available").length;
+    const integrationStatus = available === 3 ? "available" : available ? "partial" : orders.status;
+    const count = (section, status) => {
+      if (section.status !== "available") return null;
+      return status ? section.rows.filter(row => row.status === status).length : section.rows.length;
     };
 
-    res.set("Cache-Control", "private, no-store");
     return res.json({
       user: {
         id: user._id,
         email: user.email,
-        name: `${user.firstName} ${user.lastName}`,
+        name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim(),
         upmindClientId: user.upmindClientId || null,
       },
-      summary,
-      activeProducts: orders.filter(o => o.status === "active").map(o => o.domain || o.product),
-      invoices,
-      tickets,
+      summary: {
+        totalOrders: count(orders),
+        totalInvoices: count(invoices),
+        unpaidInvoices: count(invoices, "unpaid"),
+        activeTickets: count(tickets, "open"),
+      },
+      activeProducts: orders.rows.filter(o => o.status === "active").map(o => o.domain || o.product).filter(Boolean),
+      invoices: invoices.rows,
+      tickets: tickets.rows,
       integrationsAvailable: integrationStatus === "available",
       integrationStatus,
+      sections,
       activity: [
         { action: "login", at: user.lastActionAt || null },
         { action: "registered", at: user.createdAt || null },
       ],
     });
-  } catch (err) {
-    console.error("Dashboard error:", err.message);
+  } catch {
+    console.error("Dashboard unavailable");
     return res.status(500).json({ error: "Could not load dashboard" });
   }
 }

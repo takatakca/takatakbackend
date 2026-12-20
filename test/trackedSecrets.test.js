@@ -30,3 +30,16 @@ test("blocks recognizable live token forms without displaying their values", () 
   assert.equal(findings[0].includes(sample), false);
   assert.deepEqual(inspectTrackedFile("code/index.js", "const auth = process.env.TOKEN;"), []);
 });
+
+test("blocks base64 PEM headers in templates and manifests without exposing the value", () => {
+  for (const kind of ["", "RSA ", "OPENSSH ", "ENCRYPTED "]) {
+    const header = "-----BEGIN " + kind + "PRIVATE KEY-----";
+    const encoded = Buffer.from(header + "\ninvalid-test").toString("base64");
+    const matches = inspectTrackedFile("deploy/.env.example", "JWT_PRIVATE_KEY=" + encoded);
+    assert.deepEqual(matches, ["Private-key PEM material is forbidden"]);
+    const wrapped = encoded.match(/.{1,20}/g).join("\n");
+    assert.deepEqual(inspectTrackedFile("manifest.yml", wrapped), matches);
+  }
+  const publicHeader = "-----BEGIN " + "PUBLIC KEY-----";
+  assert.deepEqual(inspectTrackedFile("deploy.txt", Buffer.from(publicHeader).toString("base64")), []);
+});

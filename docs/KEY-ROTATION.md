@@ -1,14 +1,47 @@
 # Signing-key rotation plan (issue #2)
 
-Status (2026-12-07): **rotation deployed; key file removed from the tree by this PR.** The new RSA-2048 pair (kid `takatak-2026-12`) is live in the Coolify environment variables since 2026-12-07 and the JWKS serves only the new `kid`; `keys/private.pem` is deleted by this PR (owner approval 'oui à tous', 2026-12-07 17:02 EST). Git history still holds the old key: it stays compromised forever; history rewriting is a separate owner decision. Issue #2 shows state `closed` (reason `not_planned`, closed by `takatakca` on 2026-11-29) but nothing in the repository or the CI guard shows a rotation; closing the issue did not remove the risk. The owner decides whether to reopen it. No key material appears in this document or must ever appear in Git, logs, PRs or chat.
+**2026-12-13 UTC — Signed by Codex.** The old private file was removed in `c1420af`. The old key remains in Git history and must never be used. The public endpoint served the single expected key ID `takatak-2026-12` with a different modulus on revision `8e3614626d84`. No private material was read from the host. The deployment of the stricter source requirements below remains to be verified.
 
-## How the backend uses the key (verified in source)
+## Current key sources
 
-- Signing: `controller/authSession.js` signs RS256 access tokens with `loadPrivateKey()` (`JWT_PRIVATE_KEY`, else `PRIVATE_KEY_PATH`), header `kid` = `JWT_KEY_ID` (default `takatak-key`), lifetime `ACCESS_TTL` (default **1h**), issuer `ISSUER`.
-- Verifying: `middleware/authMiddleware.js` verifies with `loadPublicKey()` — **one** public key only (`JWT_PUBLIC_KEY`, else `PUBLIC_KEY_PATH`, else the bundled `keys/public.pem` as last fallback). There is no multi-key (overlap) support: after the switch, access tokens signed by the old key stop verifying.
-- Refresh tokens are opaque random values stored as SHA-256 in PostgreSQL; they do **not** depend on the signing key. After a cutover, clients lose at most one access token (≤ 1 h) and recover by refreshing.
-- JWKS: `GET /auth/well-known/jwks.json` (`getJwks`, `controller/Auth.js`) is built from the configured public key and is not cached stale; external verifiers pick the new key by `kid`.
-- Guards: `npm run check:release` fails production when the private/public key is missing or points at the bundled files; CI's `check-tracked-secrets` pins the legacy blob and keeps failing for any new PEM private-key header.
+- Sign-in and renewal use `JWT_PRIVATE_KEY` exclusively, with no private file fallback.
+- Verification and JWKS require `JWT_PUBLIC_KEY` or an explicitly mounted SPKI public file. The preflight compares the pair, its strength and the retired public key. The repository public key is used only for this comparison and rotation tests.
+- Refresh credentials use SHA-256 digests, independent of the signing key. Historical bcrypt digests transition on successful renewal.
+- The tracked-file check covers literal and base64-encoded private PEM headers. Keep all signing material outside Git.
+
+## 2026-12-13 — Exact source and wider public consumer recheck
+
+This section is the current source audit and supersedes older statements below that describe a bundled public-key runtime fallback.
+
+### Current main source facts
+
+Reviewed against main 02bb7debd52a7983688f2b7b125d50827a2f2f83:
+
+- keys/private.pem is absent from the current tree (GitHub contents API returned 404). utils/signingKeys.js loadPrivateKey() requires JWT_PRIVATE_KEY only.
+- loadPublicKey() accepts JWT_PUBLIC_KEY or an explicit PUBLIC_KEY_PATH; without either it throws. It also requires an SPKI public-key PEM.
+- There is no bundled-key default in the current runtime loader. The tracked keys/public.pem is retained as a public denylist/reference: scripts/check-release-readiness.js and scripts/verify-rotation.js compare the configured public modulus against the retired exposed key. Do not describe this denylist as a runtime fallback or remove it without a separate reviewed replacement.
+- scripts/check-release-readiness.js checks the environment-provided key pair and rejects the legacy takatak-key ID. Its check is configuration-only; it does not prove a Coolify deployment or production health.
+
+### Public source scan — GitHub repositories accessible to this session
+
+Search terms included backend.takatak.ca, well-known/jwks, takatak-key, JWT_PUBLIC_KEY and OIDC issuer/config symbols. These are code/document findings, not live deployment-variable checks:
+
+| Repository | Public source finding | Relation to this backend JWKS |
+|---|---|---|
+| takatak | Legacy frontend calls legacy auth/dashboard endpoints; its shown implementation decodes the Upmind token only and defaults to an older Render API URL. | No backend JWKS verifier found in the inspected source. |
+| takatak-v1 | Its MIMT handoff and KnowledgeAI JWKS routes are product-specific endpoints/keys. | No direct backend JWKS consumer identified in inspected source. |
+| TAKATAK-APP | Search found no relevant JWT/JWKS implementation; README describes a Clover app. | No consumer identified in inspected source. |
+| mimt and mimtcaapp | API code is an OIDC client using configurable TAKATAK_ISSUER and optional TAKATAK_JWKS_URL or issuer discovery. Public examples use https://takatak.ca as issuer. | Potential central-issuer clients, but no literal backend.takatak.ca reference found. Private production environment values were not inspected, so deployed use is unknown. |
+| LIVEID-TAKATAK | Its documentation/code uses its own issuer https://liveid.takatak.ca and its own /.well-known/jwks.json. | Separate issuer/key set, not this backend endpoint. |
+| knowledgeAI | Its public /.well-known/jwks.json path is documented as Bluesky OAuth; the private service-token boundary is not yet implemented. | Not evidence of a backend JWKS consumer. |
+| CRYPT4 | OIDC client uses configurable TAKATAK_ISSUER and issuer discovery; no literal backend origin found. | Possible configurable client only; deployed issuer value is unknown. |
+| TAKATAK-Intelligence-OS | Search found older operational worklog references to the backend host, not a matching verifier implementation. | No code consumer identified in inspected results. |
+
+Inventory boundary: this is a partial read-only source scan of repositories/code indexed and accessible to the GitHub connector. It does not inspect private deployment variables, non-code consumers, partner-host configuration, customer integrations or unindexed/private repositories. The owner must still confirm the complete deployed consumer list and the exact issuer/JWKS URL each uses. Do not claim the external-consumer gate is closed.
+
+### Live evidence remains separate
+
+The current verifier still cannot resolve backend.takatak.ca: four public GETs fail before HTTP with curl exit 6 / HTTP 000. This is a verifier-network limitation, not proof of a global DNS/origin outage. The latest operator receipt found remains #7664106943 (2026-12-13 02:05:20 UTC) and reports runtime 8e3614626d84, not current main 02bb7de. No authenticated Coolify deployment receipt for the current SHA was found. CI #422 is successful but is not a deployment.
 
 ## Owner-held steps (an agent must not do 1–3)
 
@@ -19,17 +52,17 @@ Status (2026-12-07): **rotation deployed; key file removed from the tree by this
    - *Hard cutover (recommended):* deploy with the new pair; old access tokens fail verification and clients refresh within ≤ 1 h. No code change needed.
    - *Overlap:* requires a code change to accept two public keys by `kid` during `ACCESS_TTL`; only worth it if a consumer cannot refresh. Not implemented.
 5. **Deploy** the exact reviewed `main` SHA with the new secrets; the existing readiness check must pass first (`npm run check:release` in the authorized runtime).
-6. **Verify after rotation** (read-only, receipts into `docs/DEPLOYMENT.md`). The automatable checks are in `BASE_URL=https://<confirmed-host> EXPECTED_SHA=<main sha> EXPECTED_KID=<new kid> node scripts/verify-rotation.js` (GET only; prints PASS/FAIL, never a key); the rest stays manual. Checks: `/health/live`, `/health/ready`, `/version` SHA = `origin/main`; new sign-in returns a token whose header `kid` equals the new `JWT_KEY_ID`; JWKS lists only the new `kid`; an old token is rejected (401); refresh and logout still work; consumers from step 1 verify.
-7. **Remove the old key from the tree**: one PR deleting `keys/private.pem` (and replacing or deleting `keys/public.pem` and its fallback in `utils/signingKeys.js`), updating the CI pin in `scripts/check-tracked-secrets.js` and the rotation line it prints. Do this only after step 6 is green. Git history still holds the old key: it stays compromised forever; history rewriting is optional and is a separate owner decision.
+6. **Verify after rotation** (read-only, receipts into `docs/DEPLOYMENT.md`). The automatable checks are in `BASE_URL=https://backend.takatak.ca EXPECTED_SHA="$APPROVED_SHA" EXPECTED_KID="$APPROVED_KID" node scripts/verify-rotation.js` (GET only; prints PASS/FAIL, never a key); the rest stays manual. Checks: `/health/live`, `/health/ready`, `/health/version` HTTP 200 and SHA = `origin/main`; new sign-in returns a token whose header `kid` equals the new `JWT_KEY_ID`; JWKS lists only the new `kid`; an old token is rejected (401); refresh and logout still work; consumers from step 1 verify.
+7. **Current tree state (verified 2026-12-13):** keys/private.pem is already absent from current main; utils/signingKeys.js has no bundled public-key default; keys/public.pem remains as a denylist/reference for the retired exposed modulus. Do not repeat the old removal step or delete the denylist without a separately reviewed replacement and complete owner-confirmed consumer inventory. Git history still holds the exposed private key: treat it as compromised forever; history rewriting is optional and a separate owner decision.
 8. **Close out**: update `WORKLOG.md` and `docs/DEPLOYMENT.md` with the evidence; reopen issue #2 for tracking before step 1 and close it after step 7 if the owner wants the record to match reality.
 
 ## What an agent can do afterwards (once the owner confirms steps 3 and 5)
 
-Run step 6 against the confirmed URL, and prepare the step 7 PR. Not before: removing the file earlier would break an unidentified live deployment that still falls back to the bundled public key.
+Once the owner confirms the current deployment service and external consumers, run step 6 against the confirmed URL with the independently approved SHA and KID. A source-only scan does not substitute for those runtime/configuration confirmations.
 
-## Prepared change list for step 7 (do not apply before step 6 is green)
+## Historical step 7 plan (reference only; superseded by the current main source)
 
-Exact edits for the later PR, found by searching the tree on main 957f971:
+Historical notes from an earlier tree state. The private-key deletion and runtime public-key fail-closed loader are already present in current main; do not repeat these edits:
 
 1. Delete `keys/private.pem`. Keep the `keys/private.pem` lines in `.gitignore` and `.dockerignore`.
 2. `scripts/check-tracked-secrets.js` (lines 10–11, 21, 55): drop the legacy path/blob pin so any tracked private key fails, and stop printing the "issue #2 rotation not completed" warning. Update `test/trackedSecrets.test.js` (the "original immutable blob" test) to expect a failure for `keys/private.pem` with any content.
@@ -44,14 +77,14 @@ Verified by search of this repository only. Names and paths, no key material.
 
 | Consumer | How it gets verification material | Status |
 | --- | --- | --- |
-| Backend itself (`utils/signingKeys.js`) | `JWT_PUBLIC_KEY`, else `PUBLIC_KEY_PATH`, else bundled `keys/public.pem` (fallback still present) | Production uses the environment key (kid `takatak-2026-12`) per the operator record |
+| Backend itself (utils/signingKeys.js) | JWT_PRIVATE_KEY only for signing; JWT_PUBLIC_KEY or explicit PUBLIC_KEY_PATH for verification; fails closed if absent | Current source has no bundled public-key runtime fallback; deployed environment was not inspected in this pass |
 | `GET /auth/well-known/jwks.json` (`routes/handler.js`) | Serves exactly one RS256 key | Public endpoint; any external verifier must use it |
 | `scripts/verify-rotation.js` | Reads `keys/public.pem` only as the denylist of the OLD key; GET-only checks of the host | Needs a reachable host |
 | `scripts/check-release-readiness.js` | Compares paths against `keys/*.pem`; does not read the private file | OK after PR #20 |
 | `.github/workflows/backend-ci.yml`, `integration/postgres-session.js` | Generate throwaway key pairs per run | No static key used |
 | `compose.yaml` | Requires `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_KEY_ID` | OK |
 
-**Open (owner / other repositories):** any service outside this repository that verifies TAKATAK access tokens (frontend, Auth project, partner APIs) must be listed by the owner and confirmed to use the JWKS URL, not a copied public key. The bundled public-key fallback in `utils/signingKeys.js` stays until that list is confirmed. This agent can only see `takatakca/takatakbackend`.
+**Open (owner / other repositories):** services outside this repository that verify TAKATAK tokens must be listed by the owner and confirmed to use the approved issuer/JWKS URL, not a copied public key. The wider public source scan is recorded in the 2026-12-13 section above; private deployment values and non-code/partner consumers remain unverified. Keep the retired-key denylist until a separately reviewed replacement is approved.
 
 **Test evidence (agent, 2026-12-07):** register, verify email, dashboard, refresh and sign-out pass against a throwaway loopback PostgreSQL 16 (`npm run test:postgres`, 1/1), plus 117/117 unit tests. This is not a test of the live host.
 
@@ -66,3 +99,6 @@ Scan of shallow clones (names and paths only, no key material): `takatakca/takat
 | TAKATAK-APP | No JWT/JWKS match | No |
 
 Conclusion from these three repositories: none verifies a backend token against `/auth/well-known/jwks.json` or a copy of `keys/public.pem`. Not scanned: Auth project (TK-BE-010), partner APIs, KnowledgeAI, LIVEID-TAKATAK, TAKATAK-Intelligence-OS. **Owner still to confirm** the full external list before the bundled public-key fallback is removed.
+
+
+**Rotation evidence gate:** Set `APPROVED_KID` to the independently approved current public key identifier before running the command (and `APPROVED_SHA` to the independently approved release revision where used). Both expected SHA and KID are mandatory for a passing receipt; `/health/version` must return HTTP 200. Never alter runtime metadata merely to obtain a match. No OTP, SMTP delivery or production mutation is authorized by this GET-only check.

@@ -22,6 +22,16 @@ function keyPair() {
   });
 }
 
+function makeReleaseRoot(t, revision) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "takatak-signing-preflight-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, ".build"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".build", "release.json"), JSON.stringify({ revision }));
+  fs.mkdirSync(path.join(root, "keys"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "..", "keys", "public.pem"), path.join(root, "keys", "public.pem"));
+  return root;
+}
+
 // Run with only the given key variables set, restoring the worker afterwards.
 function useKeyEnv(t, values) {
   const before = Object.fromEntries(KEY_VARS.map(name => [name, process.env[name]]));
@@ -47,29 +57,23 @@ test("PEM from an environment variable is accepted plain, \\n-escaped or base64"
   assert.throws(() => decodePem("not a key", "JWT_PRIVATE_KEY"), /JWT_PRIVATE_KEY must contain a PEM key/);
 });
 
-test("inline keys take precedence over key files; missing private key fails without leaking", t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "takatak-keys-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const other = keyPair();
-  const privatePath = path.join(dir, "private.pem");
-  const publicPath = path.join(dir, "public.pem");
-  fs.writeFileSync(privatePath, other.privateKey, { mode: 0o600 });
-  fs.writeFileSync(publicPath, other.publicKey, { mode: 0o600 });
+test("signing requires an injected key and never reads a file", () => {
+  const env = {
+    JWT_PRIVATE_KEY: pair.privateKey,
+    JWT_PUBLIC_KEY: pair.publicKey,
+    PRIVATE_KEY_PATH: "ignored.pem",
+    PUBLIC_KEY_PATH: "ignored.pem",
+  };
+  assert.ok(loadPrivateKey(env).trim() === pair.privateKey.trim());
+  assert.ok(loadPublicKey(env).trim() === pair.publicKey.trim());
+  for (const value of [undefined, "", "  "]) {
+    assert.throws(() => loadPrivateKey({ ...env, JWT_PRIVATE_KEY: value }), /JWT_PRIVATE_KEY is not configured/);
+  }
+});
 
-  const env = { JWT_PRIVATE_KEY: pair.privateKey, JWT_PUBLIC_KEY: pair.publicKey,
-    PRIVATE_KEY_PATH: privatePath, PUBLIC_KEY_PATH: publicPath };
-  assert.equal(loadPrivateKey(env).trim(), pair.privateKey.trim());
-  assert.equal(loadPublicKey(env).trim(), pair.publicKey.trim());
-
-  // Mounted files still work for hosts that use them.
-  assert.equal(loadPrivateKey({ PRIVATE_KEY_PATH: privatePath }), other.privateKey);
-  assert.equal(loadPublicKey({ PUBLIC_KEY_PATH: publicPath }), other.publicKey);
-
-  // The legacy bundled public key stays the last verifier fallback until rotation.
-  const bundled = fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8");
-  assert.equal(loadPublicKey({}), bundled);
-
-  assert.throws(() => loadPrivateKey({ JWT_PRIVATE_KEY: "  " }), /JWT_PRIVATE_KEY \(or PRIVATE_KEY_PATH\) is not configured/);
+test("verification requires an explicit public key and rejects signing material", () => {
+  assert.throws(() => loadPublicKey({ NODE_ENV: "production" }), /JWT_PUBLIC_KEY/);
+  assert.throws(() => loadPublicKey({ JWT_PUBLIC_KEY: pair.privateKey }), /SPKI public key/);
 });
 
 test("app signs, refreshes from cookies only, verifies and publishes JWKS using env keys alone", async t => {
@@ -100,24 +104,24 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = "http://127.0.0.1:" + server.address().port;
 
   // No bearer token and no body: an expired access JWT must not block refresh.
   const refreshed = await fetch(base + "/auth/refresh", {
     method: "POST",
-    headers: { cookie: `sid=${sid}; refresh_token=${refreshToken}` },
+    headers: { cookie: "sid=" + sid + "; refresh_token=" + refreshToken },
   });
   assert.equal(refreshed.status, 200);
   const { accessToken } = await refreshed.json();
   const decoded = jwt.verify(accessToken, pair.publicKey, { algorithms: ["RS256"], issuer: "https://takatak.ca", complete: true });
   assert.equal(decoded.header.kid, "takatak-env-2026");
   assert.equal(decoded.payload.sub, userId);
-  assert.match(refreshed.headers.get("set-cookie"), /refresh_token=/);
+  assert.ok(refreshed.headers.get("set-cookie")?.includes("refresh_token="));
 
   // The verifier reads JWT_PUBLIC_KEY, not keys/public.pem.
   const logout = await fetch(base + "/auth/logout", {
     method: "POST",
-    headers: { authorization: `Bearer ${accessToken}` },
+    headers: { authorization: "Bearer " + accessToken },
   });
   assert.equal(logout.status, 200);
   assert.deepEqual(deleted, { _id: sid, userId });
@@ -128,24 +132,27 @@ test("app signs, refreshes from cookies only, verifies and publishes JWKS using 
   assert.equal(jwks.keys[0].kid, "takatak-env-2026");
 });
 
-test("release preflight accepts inline keys and rejects the exposed legacy public key", () => {
+test("release preflight accepts inline keys and rejects the exposed legacy public key", t => {
+  const buildSha = "a".repeat(40);
+  const root = makeReleaseRoot(t, buildSha);
   const vars = {
     NODE_ENV: "production",
     DATABASE_URL: "postgresql://localhost:5432/takatak",
+    SOURCE_COMMIT: buildSha,
     JWT_PRIVATE_KEY: Buffer.from(pair.privateKey).toString("base64"),
     JWT_PUBLIC_KEY: pair.publicKey.trim().replace(/\n/g, "\\n"),
     JWT_KEY_ID: "new-takatak-key-2026",
     ISSUER: "https://takatak.ca",
     CORS_ORIGINS: "https://takatak.ca,https://www.takatak.ca",
   };
-  assert.deepEqual(inspectReleaseEnvironment(vars), { ok: true, errors: [] });
+  assert.deepEqual(inspectReleaseEnvironment(vars, root), { ok: true, errors: [] });
 
   const exposed = fs.readFileSync(path.join(__dirname, "..", "keys", "public.pem"), "utf8");
-  const result = inspectReleaseEnvironment({ ...vars, JWT_PUBLIC_KEY: exposed });
+  const result = inspectReleaseEnvironment({ ...vars, JWT_PUBLIC_KEY: exposed }, root);
   assert.ok(result.errors.some(message => message.includes("publicly exposed legacy key")));
   assert.ok(!JSON.stringify(result).includes("BEGIN"));
 
   const { JWT_PUBLIC_KEY: _omit, ...withoutPublic } = vars;
-  assert.ok(inspectReleaseEnvironment(withoutPublic).errors
+  assert.ok(inspectReleaseEnvironment(withoutPublic, root).errors
     .some(message => message.includes("JWT_PUBLIC_KEY (or PUBLIC_KEY_PATH) is missing")));
 });

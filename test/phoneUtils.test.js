@@ -21,3 +21,10 @@ test("rejects ambiguous and malformed numbers instead of silently changing count
     assert.throws(() => normalizePhone(input), err => err instanceof PhoneNumberError && err.code === "INVALID_PHONE_NUMBER");
   }
 });
+
+test("rejects numeric signs and fractions before normalizing +1 digits", () => {
+  assert.equal(normalizePhone(5145550184), "+15145550184");
+  for (const input of [-5145550184, "-5145550184", 514555018.4]) {
+    assert.throws(() => normalizePhone(input), PhoneNumberError);
+  }
+});

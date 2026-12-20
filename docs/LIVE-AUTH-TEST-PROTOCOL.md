@@ -4,15 +4,15 @@ Only missing inputs: backend.takatak.ca allowed for the session, and one **contr
 
 ## Step 0 - read-only (no account)
 ```bash
-BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) node scripts/verify-rotation.js
+BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) EXPECTED_KID=<approved-kid> node scripts/verify-rotation.js
 ```
 PASS needed: /health/live, /health/ready, /health/version = full main SHA, JWKS one RS256 key, key and kid not legacy.
 
 ## Step 1 - scripted (recommended)
 ```bash
-BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> node scripts/live-auth-check.js
+BASE_URL=https://backend.takatak.ca LIVE_TEST_EMAIL=<controlled account> LIVE_AUTH_CONFIRM_SEND=yes node scripts/live-auth-check.js --send-otp
 ```
-The script logs in (a 6-digit code is mailed to the controlled mailbox; the owner types it at the prompt), then runs the steps below and prints PASS/FAIL with status codes only. Tokens, cookies, the code and the address are never printed. Unit-tested with a fake server (`test/liveAuthTest.test.js`).
+The script accepts only the exact production origin `https://backend.takatak.ca`. Login sends an OTP only after Matt explicitly approves this specific controlled account and both explicit opt-ins are present (`LIVE_AUTH_CONFIRM_SEND=yes` and `--send-otp`); otherwise it exits before any request. The owner types the 6-digit code at a hidden interactive TTY prompt. It then prints PASS/FAIL with status codes only. Tokens, cookies, the code and the address are never printed. Unit-tested with a fake server (`test/liveAuthTest.test.js`).
 Note from the code: login is code-based (`/auth/login` then `/auth/verify-otp`); the session is the `sid` + `refresh_token` cookies, and logout deletes the session, so a refresh after logout is 401.
 
 ## Step 1 manual equivalent (cookie jar only, tokens never printed)
@@ -22,8 +22,8 @@ Note from the code: login is code-based (`/auth/login` then `/auth/verify-otp`);
 4. `GET /user/sessions` with the new access token → current session listed.
 5. `POST /auth/logout` → 200, cookie cleared.
 6. `POST /auth/refresh` with the post-logout cookie → 401.
-7. `GET /user/dashboard` with the old access token after logout: record the result (access JWT is short-lived; note behaviour, do not assume).
+7. `GET /user/dashboard` with the old access token after logout: expect 401; any other status fails certification.
 
 ## Evidence to record
 Status codes only, timestamp, SHA from /health/version. Never paste tokens, cookies or the account password.
-After: owner revokes/deletes the controlled account.
+After: any account revocation/deletion requires separate explicit Matt authorization. No email or LIVE test under the current no-send order.

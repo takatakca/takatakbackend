@@ -68,7 +68,8 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   const expired = { _id: randomUUID(), userId: archived._id, refreshHash: "archived-digest",
     expiresAt: { $date: "2020-01-01T00:00:00Z" } };
   await fs.writeFile(sessionsFile, JSON.stringify({ ...expired, userId: "missing-owner" }));
-  await assert.rejects(importArchive(usersFile, sessionsFile), { code: "23503" });
+  // Direct imports must enforce the same read-only preflight; no DB FK failure is relied on.
+  await assert.rejects(importArchive(usersFile, sessionsFile), { code: "ARCHIVE_PREFLIGHT_FAILED" });
   assert.equal((await auditPhones()).totalAccounts, 0);
   assert.equal((await auditCutover()).readyForManualReconciliation, false, "a rolled-back import cannot yield a cutover receipt");
   await fs.writeFile(sessionsFile, JSON.stringify(expired));
@@ -137,10 +138,11 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   assert.equal((await fetch(base + "/health/ready")).status, 200);
   const registered = await post("/auth/register", {
     email, username: "customer", firstName: "Customer", lastName: "Test",
-    phone: "+15145550101", password: randomBytes(24).toString("hex"),
+    phone: "(514) 555-0101", password: randomBytes(24).toString("hex"),
   });
   assert.equal(registered.status, 201);
   const { userId } = await registered.json();
+  assert.equal((await Users.findById(userId)).phone, "+15145550101");
   assert.ok(otp);
   const verifications = await Promise.all([post("/auth/verify-otp", { email, otp }), post("/auth/verify-otp", { email, otp })]);
   assert.equal(verifications.filter(response => response.status === 200).length, 1);
@@ -170,9 +172,59 @@ test("customer registers, verifies email, opens dashboard, refreshes and signs o
   const refreshed = rotations.find(response => response.status === 200);
   assert.equal(refreshed.status, 200);
   const rotatedCookies = cookies(refreshed);
-  assert.notEqual(rotatedCookies, originalCookies);
+  assert.ok(rotatedCookies !== originalCookies);
   const { accessToken } = await refreshed.json();
+  const refreshedClaims = jwt.verify(accessToken, createPublicKey({ key, format: "jwk" }), {
+    algorithms: ["RS256"], issuer: process.env.ISSUER,
+  });
+  assert.equal(refreshedClaims.sub, userId);
+  assert.ok(claims.jti && refreshedClaims.jti && claims.jti !== refreshedClaims.jti);
+  assert.ok(refreshedClaims.sid === claims.sid);
+  assert.equal(refreshedClaims.email, email);
+  assert.equal(refreshedClaims.role, claims.role);
   assert.equal((await dashboard(accessToken)).status, 200);
+  const listed = await fetch(base + "/user/sessions", {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(listed.status, 200);
+  assert.ok((await listed.json()).sessions.some(s => s.current && s.id === claims.sid));
+
+  // Exercise real PostgreSQL keyset pagination with 51 tied timestamps.
+  // The UUID tie-breaker and six-digit cursor precision must reach every row once.
+  const tieTime = "2026-12-01T12:00:00.123456Z";
+  const syntheticIds = [];
+  for (let index = 0; index < 51; index += 1) {
+    const id = randomUUID();
+    syntheticIds.push(id);
+    await db.query(`
+      INSERT INTO takatak_backend.sessions
+        (_id, "userId", "refreshHash", "createdAt", "lastActivity", "expiresAt", revoked, "deviceInfo", ip)
+      VALUES ($1::uuid, $2, $3, $4::timestamptz, $4::timestamptz, $5::timestamptz, false, $6, $7)
+    `, [id, userId, randomBytes(32).toString("hex"), tieTime, "2030-01-01T00:00:00.000Z", "Synthetic session " + index, "192.0.2.1"]);
+  }
+  const firstPageResponse = await fetch(base + "/user/sessions?limit=50", {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(firstPageResponse.status, 200);
+  const firstPage = await firstPageResponse.json();
+  assert.equal(firstPage.sessions.length, 50);
+  assert.equal(firstPage.hasMore, true);
+  assert.equal(typeof firstPage.nextCursor, "string");
+  const secondPageResponse = await fetch(base + "/user/sessions?cursor=" + encodeURIComponent(firstPage.nextCursor), {
+    headers: { authorization: "Bearer " + accessToken },
+  });
+  assert.equal(secondPageResponse.status, 200);
+  const secondPage = await secondPageResponse.json();
+  assert.equal(secondPage.sessions.length, 2);
+  assert.equal(secondPage.hasMore, false);
+  assert.equal(secondPage.nextCursor, null);
+  const allSessionIds = [...firstPage.sessions, ...secondPage.sessions].map(session => session.id);
+  assert.equal(new Set(allSessionIds).size, 52);
+  for (const id of syntheticIds) assert.ok(allSessionIds.includes(id));
+  assert.ok(allSessionIds.includes(claims.sid));
+  assert.equal(JSON.stringify([firstPage, secondPage]).includes("192.0.2.1"), false);
+  assert.equal(JSON.stringify([firstPage, secondPage]).includes("refreshHash"), false);
+
   assert.equal((await post("/auth/refresh", {}, { cookie: originalCookies })).status, 401);
   const logout = await post("/auth/logout", {}, { authorization: "Bearer " + accessToken });
   assert.equal(logout.status, 200);

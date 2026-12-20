@@ -1,3 +1,13 @@
+## 2026-12-13 UTC — Session and dashboard contracts
+
+One RS256 signer supplies the same profile fields at sign-in and renewal. Each issue gets its own JWT ID, even within the same second. Database checks remain authoritative. Private signing material comes only from `JWT_PRIVATE_KEY`. The checked-in public key serves only to reject the retired pair at preflight.
+
+The dashboard adds per-section availability. In partial results, each confirmed collection retains its data and only unconfirmed totals are null. Missing and ambiguous Upmind identities stay unlinked. Preserve plus aliases, dots and explicit international dialing codes.
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
 # Architecture and release decisions — TAKATAK backend
 
 ## PostgreSQL production cutover — 2026-12-05

@@ -1,3 +1,130 @@
+## 2026-12-15 20:26 EST — recheck LIVE / CI #479 SUCCESS / NO-GO
+
+Fresh read-only checkpoint; the latest operator receipt is [Issue #7 comment 7750023317](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7750023317), posted 16:13:57 EST:
+- Operator reports four GET series from 16:07:49–16:12:31 EST: 32/32 health/version/JWKS requests returned HTTP 200 across the two backend hosts, and 8/8 anonymous dashboard GETs returned HTTP 401.
+- All eight version observations still report runtime SHA `8e3614626d847e720c0c62a0ae9291486c0f844c`; public JWKS KID remains `takatak-2026-12`. The operator's verifier reported 6/7 at 16:08 and 16:12; exact revision equality is the only reported failure.
+- Current main at this checkpoint is `21560f406da43d1b910d2febf3c5ecb9be1976b8`; exact compare from application-source baseline `02bb7debd52a7983688f2b7b125d50827a2f2f83` shows 16 commits ahead and changes to only five Markdown files: WORKLOG, AGENT_HANDOFF, DEPLOYMENT, PROJECT_STATUS and TASK_QUEUE. Current runtime SHA is 59 commits behind full main (compare result). Do not describe these 16 later commits as application code.
+- Exact-main Backend CI #479 / run `49638654621` on `21560f4` completed SUCCESS at 15:23:51 EST. The single test job passed tracked-credential guard, npm ci, syntax, npm test, PostgreSQL 16 session integration, and local Compose stack + all three health routes. Workflow `.github/workflows/backend-ci.yml` has only the `test` job; it is not a production deployment.
+- Backend PRs #33/#36/#37/#38/#39 remain OPEN/DRAFT/UNMERGED. Exact-head test checks: #33 `612cfe63` run `48812967963` SUCCESS (old base; SMTP gate unmet); #36 `ebc2c102` run `49265128503` SUCCESS with approval-router check NEUTRAL; #37 `9dd0f62c` run `49252121255` SUCCESS; #38 `e4039af0` run `49252688096` SUCCESS; #39 `9a9469e5` run `49246671734` SUCCESS. Branch checks are not production proof.
+- Latest operator report says Coolify health returned 200 but resource details, file, and history returned 401 and requested operator sign-in; no new authentication attempt was made. No authorized active/rollback image digest, per-replica provenance, checkout SHA, `SOURCE_COMMIT`, PostgreSQL 16 volume identity or isolated restore receipt is provided.
+- The operator mentions private archive `TakatakBackend-VPS2-21560f40.zip`, including a read-only Docker receipt, blank receipt template, 15-file comparison and 47 of 68 fingerprint combinations. The report explicitly says the Docker receipt was not executed on VPS2 and that `8e361462` and `c451e5dd` share the same sample. Exact ZIP was not found by the available conversation/Library search and no attachment/download URL was exposed in the comment. No active image identity may be inferred from the fingerprints.
+- Fresh probe by this verifier at 20:26:17 EST: on `backend.takatak.ca` and historical Coolify sslip host, GET `/health/live`, `/health/ready`, `/health/version`, `/auth/well-known/jwks.json`, and `/user/dashboard` all failed before HTTP (curl exit 6 / HTTP 000, DNS resolution). Five pinned HTTPS attempts to historical VPS2 IP `209.145.49.63` with backend Host/SNI all failed connect (exit 7 / HTTP 000). Web reader could not open the six checked URLs. No fresh origin HTTP, SHA, KID or dashboard status was obtained; this is a verifier/network-path limitation, not proof of global DNS/origin outage.
+- Google Drive remains `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`; no Drive read/write possible. Browser connector still requires its originating browser context. Coolify plugin search did not expose a Coolify connector. GitHub workflow file is CI-only; latest operator receipt says no backend GitHub deployment record was found.
+
+**Disposition: NO-GO / NOT TAKATAK_DONE.** Outstanding hard gates: existing authorized read-only Coolify event/resource evidence (including 13:08:52–13:09:31 EST and subsequent replicas), exact checkout/`SOURCE_COMMIT`/active and rollback image digests, actual PostgreSQL 16 volume, verified backup + isolated restore, SELECT-only audits and original archive reconciliation, and an independent resolver-capable 7/7 public verifier against the exact approved main SHA with owner-confirmed KID. Keep all PRs draft/unmerged and do not deploy or alter production.
+
+Attribution: GPT-6 / assistant-generated operational note; **not signed by Matt and not a cryptographic signature**. No deploy/redeploy/retry, reset, logout/login, password/code/secret entry, account change, DB access/mutation, email/OTP/SMTP/SMS, external send, purchase/payment, merge or provider change was performed.
+
+### Release certification remains blocked
+The private VPS2 archive is not available for independent inspection in this session; its own operator summary states that the Docker read-only receipt was not run on VPS2. Do not promote a SHA or infer a running image from repository fingerprints. A production release requires an authorized Coolify service/event/image receipt, PostgreSQL 16 backup and isolated restore evidence, approved owner release authority, and post-release 7/7 exact-SHA verification.
+
+---
+
+## 2026-12-15 15:20 EST — successor verification / NO-GO
+
+Fresh read-only checkpoint. Latest positive operator evidence remains [Issue #7 comment 7748340620](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7748340620), posted 15:11:27 EST:
+- Five direct probe series from 15:04:10–15:10:03 EST report 40/40 GETs for liveness, readiness, version and JWKS across the two backend hosts as HTTP 200; all 10 anonymous dashboard GETs returned HTTP 401.
+- Ten version observations report runtime revision `8e3614626d847e720c0c62a0ae9291486c0f844c`; public KID `takatak-2026-12`. Full `main` was `44d142f5fd3cbff98870901f088764e2f504e159`, 53 commits ahead of runtime; the 10 intervening commits after application SHA `02bb7debd52a7983688f2b7b125d50827a2f2f83` are documentation-only. Rotation verifier was 6/7 at 15:04 and 15:10; exact SHA parity remains the sole reported failing check.
+- The same operator report says Coolify resource details, queue and history returned HTTP 401; the operator sign-in was declined. No current active/rollback image receipt or isolated PostgreSQL 16 restore receipt was found; no SSH access was configured.
+- The report mentions a private file `TakatakBackend-VPS2-44d142f5.zip` containing redacted measurements, a read-only Docker receipt and a receipt template; it says 20 Git fingerprints for 10 files and 11 local tests with simulated Docker passed. No VPS2 execution is attested. The named ZIP was not found in the accessible Library listing and no downloadable link/attachment was present in the issue comment, so its contents were not independently inspected here.
+- Fresh independent GET attempts at 15:20:22 EST: five paths (`/health/live`, `/health/ready`, `/health/version`, `/auth/well-known/jwks.json`, `/user/dashboard`) on `backend.takatak.ca` and the historical Coolify sslip host all failed DNS resolution (`curl exit 6 / HTTP 000`). The same five requests pinned to historical VPS2 IP `209.145.49.63` using backend Host/SNI failed to connect (`curl exit 7 / HTTP 000`). No new origin HTTP response, SHA, KID or dashboard status was obtained. These are verifier-path limitations, not proof of global DNS or origin outage.
+
+GitHub/CI:
+- Rechecked branch `main`: `44d142f5fd3cbff98870901f088764e2f504e159`; compare from historical runtime SHA `8e3614626d847e720c0c62a0ae9291486c0f844c` reports 53 commits ahead.
+- Exact current-main Backend CI #473 / run `49619235916` completed SUCCESS at 13:49:02 EST. The workflow contains only one `test` job (including disposable PostgreSQL 16 and local Compose/health smoke); it has no production deploy job. CI does not prove VPS2 deployment.
+- PRs #33, #36, #37, #38 and #39 remain OPEN/DRAFT/UNMERGED. Exact-head test checks: #33 `612cfe63` run `48812967963` SUCCESS (older base; SMTP gate remains unmet); #36 `ebc2c102` run `49265128503` SUCCESS plus approval-router check NEUTRAL; #37 `9dd0f62c` run `49252121255` SUCCESS; #38 `e4039af0` run `49252688096` SUCCESS; #39 `9a9469e5` run `49246671734` SUCCESS. These are branch CI only. No PR merged.
+- Browser connector still requires the originating browser context; no authenticated read-only Coolify session or Coolify-specific connector was available. The GitHub deployment-list endpoint was not available through the current GitHub fetch connector; the latest operator report says no backend GitHub deployment receipt was found.
+- Google Drive plugin search again returns `DISABLED_BY_ADMIN / NOT_AVAILABLE / installed=false`. No Drive content was read or written.
+
+No deploy/redeploy/retry, database access or mutation, secret/code/password entry, login/logout/reset, account change, email/OTP/SMTP/SMS, external send, purchase/payment, merge, or provider change was performed. Verdict remains **NO-GO / NOT TAKATAK_DONE** until an authorized read-only Coolify receipt, verified PostgreSQL 16 backup + isolated restore, and a fresh 7/7 public verification against the approved current main HEAD are obtained.
+
+### Release gate — still closed
+The private ZIP mentioned by the operator is not available for independent inspection in the current Library/session. A read-only Docker receipt and local simulated-Docker checks, even if fully verified, cannot substitute for a fresh VPS2 execution receipt. Before any authorized release decision, require the actual Coolify deployment record, exact source and image provenance per replica, rollback image availability, PG16 persistence and isolated restore evidence. Do not treat CI #473 as a release.
+
+---
+
+## 2026-12-15 13:45 EST — independent re-probe and status
+
+**NO-GO remains.** The newest positive operator sample is from 13:40 EST and still reports a stale runtime SHA.
+
+- Latest positive operator evidence: [issue #7 comment 7745837086](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7745837086), at 13:40:44 EST. It reports eight GETs across backend.takatak.ca and the other backend host returned HTTP 200 during 13:40:04–13:40:14 EST. Every reported version response returned 8e3614626d847e720c0c62a0ae9291486c0f844c. The live verifier passed 6/7; exact revision parity failed.
+- Current branch tip at that time and rechecked in this session is 4bf39c7e8e6b0fadf6d207e66d0d537447499885. Application-source code baseline remains 02bb7debd52a7983688f2b7b125d50827a2f2f83. The five commits between them modify documentation only. Full-main push CI #468 / 49611378858 is completed SUCCESS.
+- New independent GET attempts at 13:44:34–13:45:31 EST:
+  - backend.takatak.ca — /health/live, /health/ready, /health/version, /auth/well-known/jwks.json and /user/dashboard all failed DNS resolution, curl exit 6 / HTTP 000.
+  - Historical Coolify service URL dusatulxzkdyjwiqxyk1ivxs.209.145.49.63.sslip.io — same five GETs failed DNS resolution, curl exit 6 / HTTP 000.
+  - Pinned requests to the historical VPS2 IP 209.145.49.63 using backend.takatak.ca Host/SNI — same five GETs failed connection, curl exit 7 / HTTP 000.
+  - Web reader could not open all ten URLs on these two hostnames. cloudflare-dns.com and dns.google themselves failed DNS resolution from this verifier.
+- This result proves only that the current verifier could not resolve or reach those hosts. It does not establish global DNS failure, current-origin outage, or the service state. No new HTTP 200, 401, response body, served SHA or JWKS KID was obtained. The anonymous dashboard 401 from the previous operator report remains historical and was not re-confirmed.
+- The documented sslip URL and 209.145.49.63 are historical Coolify/VPS2 references; current origin and active resource identity have not been authenticated.
+
+### Exact remaining release steps
+
+1. Obtain a fresh read-only Coolify operator receipt identifying the actual resource, repo/branch, checkout SHA, SOURCE_COMMIT, active image digest, current/previous deployment IDs or images, PostgreSQL volume, rollback target and deployment logs. Resolve whether a release is already running; do not create duplicate deployments.
+2. Confirm PG16 backup and isolated restore, dedicated SELECT-only role and original users/sessions archive reconciliation before changing or promoting any production artifact.
+3. From a resolver-capable independent network, execute all four public GETs plus anonymous dashboard GET, record UTC/EST timestamp and HTTP status, then run the read-only verifier against the current approved main SHA and independently owner-approved KID. Require all seven checks.
+4. Run no OTP, authenticated customer session, logout, email, SMS, reset, account update, database import or secret operation under the current instruction.
+
+The full main SHA includes five Markdown-only commits after source SHA 02bb7de. Use the current branch HEAD for any final deployment parity; retain 02bb7de as the latest application-source code commit identifier. CI success is not deployment evidence.
+
+---
+---
+
+## 2026-12-15 13:06 EST — fresh operator LIVE receipt and runtime mismatch
+
+**Result: NO-GO.** The latest operator record is positive for HTTP reachability but negative for release parity.
+
+- [Issue #7 comment 7744834747](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7744834747), posted 2026-12-15 13:04:57 EST, records direct GET observations from 13:01:59 to 13:03:44 EST. It reports HTTP 200 for:
+  - [https://backend.takatak.ca/health/live](https://backend.takatak.ca/health/live)
+  - [https://backend.takatak.ca/health/ready](https://backend.takatak.ca/health/ready)
+  - [https://backend.takatak.ca/health/version](https://backend.takatak.ca/health/version)
+  - [https://backend.takatak.ca/auth/well-known/jwks.json](https://backend.takatak.ca/auth/well-known/jwks.json)
+- The reported liveness/readiness bodies were ok / ready. The version endpoint served 8e3614626d847e720c0c62a0ae9291486c0f844c, 43 commits behind application-source main 02bb7debd52a7983688f2b7b125d50827a2f2f83. The JWKS KID was takatak-2026-12. The existing rotation verifier passed 6 of 7 checks; the exact revision check failed. Anonymous GET /user/dashboard returned 401. This is not an authenticated dashboard acceptance test.
+- Coolify itself reportedly returned HTTP 200 for its health route, but the application queue/history returned 401 and the UI displayed sign-in. GitHub's deployment list was empty. The repository workflow runs CI only; it has no deployment job. No deployment was initiated or verified by this checkpoint.
+- Independent recheck from this ChatGPT verifier at 2026-12-15 13:06 EST could not resolve backend.takatak.ca: getent ahostsv4 exit 2; curl GET /health/version exit 6 / HTTP 000; the web reader could not open any of the four routes. These are verifier-path failures only and do not override the positive operator-reported 13:01–13:03 GET results or prove global DNS/origin failure.
+
+### Required operator inspection before release
+
+1. In the already-authorized Coolify session, identify the exact application resource whose source is takatakca/takatakbackend / main; do not choose by service-name guess.
+2. Read only: capture the source checkout commit, configured SOURCE_COMMIT, active container image digest, active/previous deployment IDs or images, persistent PostgreSQL volume identity, rollback target and deployment logs. Redact all secrets and customer information. Compare the source commit and image digest with the approved main release.
+3. Before any promotion, provide verified PostgreSQL 16 backup and isolated restore evidence, plus the dedicated SELECT-only audit access and original archive reconciliation described in this runbook. Do not deploy over or initialize the production identity database on an assumption.
+4. Only after the resource, data protection and deployment approval gates are satisfied, promote the exact approved commit through the configured provider mechanism. Then run:
+   
+   git fetch origin main
+   BASE_URL=https://backend.takatak.ca EXPECTED_SHA="$(git rev-parse origin/main)" EXPECTED_KID="takatak-2026-12" node scripts/verify-rotation.js
+
+   Require 7/7 and retain timestamped HTTP 200 responses plus the exact runtime revision and provider deployment/image receipt. The KID must be independently owner-confirmed; the command is read-only and does not deploy.
+5. Complete controlled authenticated acceptance and owner-supplied JWKS consumer inventory separately. No email, OTP, SMS, logout, reset, account change or secret entry is allowed by the current task.
+
+The latest operator receipt is linked above; this pass did not obtain a Coolify login, production deployment record, image digest or a current independently probed HTTP response. Previous 2026-12-13 live receipts remain historical. Do not label the backend 100% LIVE until exact deployed SHA equals approved main and all remaining gates are closed.
+
+---
+---
+
+## 2026-12-13 UTC — Independent public HTTPS check
+
+At 01:53 UTC `https://backend.takatak.ca` returned 200 for [/health/live](https://backend.takatak.ca/health/live), [/health/ready](https://backend.takatak.ca/health/ready), [/health/version](https://backend.takatak.ca/health/version) and [JWKS](https://backend.takatak.ca/auth/well-known/jwks.json). Revision `8e3614626d84` resolves to the merge of #22. The seven checks passed against that revision, including a single RS256 signing key with the documented identifier and a different modulus from the retired key. `GET /user/dashboard` without credentials returned 401. [V1 dashboard](https://takatak.ca/dashboard) redirected to sign-in. This establishes public reachability. No Coolify control-plane receipt or authenticated dashboard proof was obtained.
+
+After promotion compare with current main, using the separately approved public key identifier.
+
+```sh
+git fetch origin main
+BASE_URL=https://backend.takatak.ca EXPECTED_SHA="$(git rev-parse origin/main)" EXPECTED_KID="$APPROVED_KID" node scripts/verify-rotation.js
+```
+
+Signed by Codex, 2026-12-13 UTC.
+
+---
+
+# Backend deployment — controlled release guide
+
+> **Current checkpoint — 2026-12-12 13:55 EST (GPT-6):** PR #34 auth-certification changes were merged to `main` as `6972dc5446df564f8429761833c1bbd43ebe17e7`. Exact push run [Backend CI #419](https://github.com/takatakca/takatakbackend/actions/runs/49012163514), job `150753791413`, completed SUCCESS: credential guard, npm install, syntax, 129/129 unit tests, disposable PostgreSQL 16 integration 1/1, local Compose startup and the three local health routes, cleanup. This workflow has only a test job; it does not deploy. The install reported 6 total dependency vulnerabilities (2 low, 4 high) across the full tree.
+>
+> No Coolify deployment was initiated or verified in this session. No authenticated Coolify service/deployment/log access or Coolify tool is available, the connected browser context is unavailable, and the GitHub deployment-list endpoint is unsupported by the current connector. The four public GETs (health/live, health/ready, health/version and JWKS) all failed before HTTP because this verifier could not resolve `backend.takatak.ca` (curl exit 6 / HTTP 000); no origin response, deployed SHA, TLS certificate or served JWKS KID was captured. This is limited to the verification path and does not prove a global DNS/origin outage. The 2026-12-07 operator receipts below are historical and are not evidence that current main is deployed.
+>
+> PR #33 remains open/draft at `612cfe63d5ddeef9d00bd93d06d96cfe28a440c6`; its documented SMTP gate requires a real runtime handshake and one separately authorized delivery. No email is permitted, so do not merge it. Production DB audits/backup/archive reconciliation, KID consumer inventory and log archive/restore remain outstanding. Google Drive remains `DISABLED_BY_ADMIN`; no Drive sync is claimed. No production migration, reset, secret entry, payment, external message or deployment occurred. Matt's signature was not supplied; this is GPT-6 attribution, not a cryptographic signature.
+
+---
+
 # Backend deployment — controlled release guide
 
 > **Post-merge note — 2026-12-11:** documentation PR #30 was merged as `33dbf779888efefa0c77d9e2a830f0ce1975cca1` from parent `5070d2cee7f8aeb843b5880758f1f820d820b672`; PR-head CI [48803222342](https://github.com/takatakca/takatakbackend/actions/runs/48803222342) passed. The exact push CI for the resulting main SHA [48803509311](https://github.com/takatakca/takatakbackend/actions/runs/48803509311) was pending at this checkpoint. This was not a deployment action. The external/native Coolify trigger is not accessible from this session, so no claim is made about whether it rebuilt the live container. Confirm runtime SHA and Coolify logs with authorized read-only access.
@@ -216,3 +343,4 @@ Still open after this deployment:
 - Live-session refresh/logout (real OTP sign-in → dashboard → refresh → logout) still needs a controlled test identity; local disposable-PostgreSQL test (117/117) is not a live test.
 - JWKS external-consumer inventory: GitHub code search over `org:takatakca` finds no other repository consuming `backend.takatak.ca/auth/well-known/jwks.json` (LIVEID-TAKATAK and mimt serve their own JWKS/issuers); non-code consumers (frontend runtime config, partners) still need the owner's list before the bundled-public-key fallback in `utils/signingKeys.js` is removed.
 - TK-BE-007 (archive NDJSON files, 0→+234 mapping decision, reversible-password decision) unchanged.
+- `GET /user/sessions` — authenticated user only; returns one page of unexpired, non-revoked sessions sorted deterministically by `lastActivity DESC, id DESC`, with `id`, `createdAt`, `lastActivity`, `expiresAt`, sanitized `deviceInfo`, and `current`. Default/max page size is 50; optional `limit` accepts 1–50 and optional opaque base64url `cursor` continues after the previous page. Response preserves `sessions` and adds `hasMore` and `nextCursor` (null when complete). Requests without query parameters preserve the original first-page behavior. IP addresses and refresh-token hashes are never returned.

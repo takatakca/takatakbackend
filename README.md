@@ -9,13 +9,13 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 ## Current API
 
 - `POST /auth/register`, `/auth/login`, `/auth/verify-otp`, `/auth/resend-code`: legacy endpoints retained by default. PR #1 retirement is reconciled behind exact startup opt-in `TAKATAK_LEGACY_AUTH_RETIRED=true`, returning HTTP 410 with `Cache-Control: no-store`. Do not activate before verified consumer migration; continued availability is not approval for new consumers.
-- `POST /auth/refresh`: rotates a valid refresh token independently of an expired access token. Accepts HttpOnly `sid` and `refresh_token` cookies or the same JSON fields for API clients.
+- `POST /auth/refresh`: rotates a valid refresh token independently of an expired access token. Accepts HttpOnly `sid` and `refresh_token` cookies or the same JSON fields for API clients. Persist the rotated cookies. The returned `accessToken` includes current profile claims and a unique JWT ID.
 - `POST /auth/logout`: requires Bearer JWT; deletes only the verified token's session.
 - `GET /auth/well-known/jwks.json`: exposes a public verification key (not a private signing key).
 - Legacy phone inputs now normalize to E.164; ten-digit Canadian/US numbers default to `+1`. Existing wrongly prefixed records need audited migration.
 - `GET /user/upmindClientId`: retains JWT/session/user checks; the same opt-in retires new Upmind session exchange with HTTP 410.
-- `GET /user/dashboard`: legacy authenticated user dashboard. Billing collections are loaded through complete paginated Upmind lists; summary counts are `null` when an account is unlinked or Upmind data is incomplete/unavailable, never a fabricated zero.
-- `GET /user/sessions`: authenticated user's up to 50 active sessions, including current-device marker; never returns IP addresses or refresh-token hashes.
+- `GET /user/dashboard`: legacy authenticated user dashboard. Billing collections are loaded through complete paginated Upmind lists; summary counts are `null` when an account is unlinked or Upmind data is incomplete/unavailable, never a fabricated zero. Inspect `sections.orders`, `sections.invoices` and `sections.tickets` individually when `integrationStatus` is `partial`.
+- `GET /user/sessions`: authenticated user's active sessions, paginated with a default/max page size of 50 (`?limit=1..50&cursor=<opaque>`). Response retains `sessions` and adds `hasMore` / `nextCursor`; omit query parameters for the original first-page behavior. Rows include the current-device marker and never expose IP addresses or refresh-token hashes.
 - `DELETE /user/sessions/:sessionId`: revoke one other active session owned by the authenticated user; use `/auth/logout` for the current session.
 - `POST /user/sessions/revoke-others`: atomically revoke every other active session while preserving the current one.
 - Both revocation routes require a session created within the previous 10 minutes; refresh does not extend this step-up window. Reauthenticate with the existing OTP flow when the API returns `REAUTHENTICATION_REQUIRED`.
@@ -28,7 +28,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 
 Use Node.js 20 or newer. Run `npm ci`, configure environment variables outside Git, then `npm run dev`. Run `npm test` for unit tests; CI runs these checks on pushes and pull requests.
 
-For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, the new signing key pair in `JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY` (or external `PRIVATE_KEY_PATH`/`PUBLIC_KEY_PATH`), new `JWT_KEY_ID`, PostgreSQL DATABASE_URL and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
+For the **confirmed production runtime only**, run `npm run check:release` with `NODE_ENV=production`, the new signing key pair in `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`, new `JWT_KEY_ID`, PostgreSQL DATABASE_URL and exact HTTPS `CORS_ORIGINS`. The offline check rejects the repository's exposed signing key, mismatched RSA pairs and unsafe origins. It neither deploys nor verifies connectivity to production services.
 
 Required runtime configuration depends on the enabled legacy integrations. In particular:
 
@@ -38,10 +38,9 @@ Required runtime configuration depends on the enabled legacy integrations. In pa
 | `PORT` | HTTP port (default 3000) |
 | `NODE_ENV` | Set to `production` for secure refresh cookies |
 | `DATABASE_URL` | Private PostgreSQL connection URL on Coolify |
-| `JWT_PRIVATE_KEY` | **Preferred.** RS256 private key PEM held in the host's secret store (plain, `\n`-escaped or base64). Takes precedence over `PRIVATE_KEY_PATH` |
-| `JWT_PUBLIC_KEY` | Matching public key PEM (same formats) for verification and JWKS. Takes precedence over `PUBLIC_KEY_PATH` |
-| `PRIVATE_KEY_PATH` | Fallback: path to an **external** private key file. Never point it at `keys/private.pem` |
-| `PUBLIC_KEY_PATH` | Fallback: path to an external public key file. Without either public setting the exposed `keys/public.pem` is used, so set one in production |
+| `JWT_PRIVATE_KEY` | **Required.** The host injects the RS256 private key PEM from its secret store (plain, `\n`-escaped or base64). The backend never reads a private key file. |
+| `JWT_PUBLIC_KEY` | Matching SPKI public key PEM (same formats) for verification and JWKS. Takes precedence over `PUBLIC_KEY_PATH` |
+| `PUBLIC_KEY_PATH` | Optional external public key file when `JWT_PUBLIC_KEY` is absent. Release checks use the bundled public key only to reject the compromised pair. |
 | `ISSUER` | JWT issuer (defaults to `https://takatak.ca`) |
 | `JWT_KEY_ID` | Identifier attached to RS256 tokens and published in JWKS; coordinate with real key rotation |
 | `ACCESS_TTL` | JWT TTL (defaults to 1 hour) |

@@ -2,11 +2,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// RS256 signing keys come from the host's secret store, not from Git.
-// JWT_PRIVATE_KEY / JWT_PUBLIC_KEY hold the PEM itself and take precedence.
-// PRIVATE_KEY_PATH / PUBLIC_KEY_PATH stay supported for hosts that mount a file.
-const BUNDLED_PUBLIC_KEY = path.join(__dirname, "..", "keys", "public.pem");
-
 // Hosting dashboards often store multi-line values with literal "\n" or as
 // one base64 line. Accept both, plus a plain PEM. Never echo the value.
 function decodePem(value, name) {
@@ -23,17 +18,31 @@ function hasValue(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+// Only the host's injected environment can supply the signing key.
 function loadPrivateKey(env = process.env) {
-  if (hasValue(env.JWT_PRIVATE_KEY)) return decodePem(env.JWT_PRIVATE_KEY, "JWT_PRIVATE_KEY");
-  if (hasValue(env.PRIVATE_KEY_PATH)) return fs.readFileSync(env.PRIVATE_KEY_PATH, "utf8");
-  throw new Error("JWT_PRIVATE_KEY (or PRIVATE_KEY_PATH) is not configured");
+  if (!hasValue(env.JWT_PRIVATE_KEY)) throw new Error("JWT_PRIVATE_KEY is not configured");
+  return decodePem(env.JWT_PRIVATE_KEY, "JWT_PRIVATE_KEY");
 }
 
-function loadPublicKey(env = process.env) {
-  if (hasValue(env.JWT_PUBLIC_KEY)) return decodePem(env.JWT_PUBLIC_KEY, "JWT_PUBLIC_KEY");
-  // The bundled public key is kept as the last fallback so an unidentified
-  // live deployment keeps verifying existing tokens until rotation (#2).
-  return fs.readFileSync(hasValue(env.PUBLIC_KEY_PATH) ? env.PUBLIC_KEY_PATH : BUNDLED_PUBLIC_KEY, "utf8");
+function loadPublicKey(env = process.env, root = process.cwd()) {
+  let pem;
+  if (hasValue(env.JWT_PUBLIC_KEY)) {
+    pem = decodePem(env.JWT_PUBLIC_KEY, "JWT_PUBLIC_KEY");
+  } else if (hasValue(env.PUBLIC_KEY_PATH)) {
+    try {
+      pem = fs.readFileSync(path.resolve(root, env.PUBLIC_KEY_PATH), "utf8");
+    } catch {
+      throw new Error("Cannot read PUBLIC_KEY_PATH");
+    }
+  } else {
+    throw new Error("JWT_PUBLIC_KEY (or PUBLIC_KEY_PATH) is not configured");
+  }
+
+  // JWKS imports SPKI. createPublicKey alone would also accept a private PEM.
+  if (!pem.trim().startsWith("-----BEGIN PUBLIC KEY-----")) {
+    throw new Error("Expected an SPKI public key");
+  }
+  return pem;
 }
 
 module.exports = { loadPrivateKey, loadPublicKey, decodePem };

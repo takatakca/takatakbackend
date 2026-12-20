@@ -163,3 +163,13 @@ test("registration stores and looks up a 10-digit number as +1 E.164", async t =
     assert.equal(saved, undefined, "an invalid number is never stored");
   }
 });
+
+test("invalid session ids and empty refresh fields never reach storage", async t => {
+  t.mock.method(Session, "findById", async () => { throw new Error("unexpected query"); });
+  for (const [sid, value] of [["-".repeat(36), randomToken()], [crypto.randomUUID(), ""], [crypto.randomUUID(), " "]]) {
+    const res = await refresh(sid, value);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.headers["Cache-Control"], "no-store");
+    assert.equal(res.cookies.length, 0);
+  }
+});
