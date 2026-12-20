@@ -20,6 +20,10 @@ async function verifyRotation({ baseUrl, expectedSha, expectedKid, legacyN = leg
   if (baseUrl !== BACKEND && baseUrl !== BACKEND + "/") {
     throw new Error("Only the confirmed production origin is supported");
   }
+  if (!/^[a-f0-9]{40}$/.test(expectedSha || "") ||
+      typeof expectedKid !== "string" || !expectedKid.trim() || expectedKid !== expectedKid.trim()) {
+    throw new Error("A full 40-character lowercase SHA and a nonblank expected KID are required");
+  }
   const results = [];
   const check = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
   const get = async (route) => {
@@ -41,16 +45,21 @@ async function verifyRotation({ baseUrl, expectedSha, expectedKid, legacyN = leg
   const keys = Array.isArray(jwks.body?.keys) ? jwks.body.keys : [];
   const [key] = keys;
   let validPublicKey = false;
+  let canonicalModulus = null;
   if (key?.alg === "RS256" && key.kty === "RSA" && key.use === "sig" &&
       !["d", "p", "q", "dp", "dq", "qi", "oth"].some(field => field in key)) {
     try {
       const publicKey = createPublicKey({ key, format: "jwk" });
-      validPublicKey = publicKey.asymmetricKeyDetails.modulusLength >= 2048;
+      const canonicalKey = publicKey.export({ format: "jwk" });
+      canonicalModulus = canonicalKey.n;
+      // Compare key material, not the caller-controlled text encoding.
+      validPublicKey = publicKey.asymmetricKeyDetails.modulusLength >= 2048 &&
+        key.n === canonicalKey.n && key.e === canonicalKey.e;
     } catch { /* malformed key */ }
   }
   check("JWKS returns 200 with exactly one RS256 key", jwks.status === 200 && keys.length === 1 && validPublicKey,
     "status " + jwks.status + ", keys " + keys.length);
-  check("JWKS key is not the legacy public key", key && key.n && key.n !== legacyN, "modulus compared, not printed");
+  check("JWKS key is not the legacy public key", canonicalModulus && canonicalModulus !== legacyN, "modulus compared, not printed");
   check("JWKS kid is not the legacy kid", key && key.kid && key.kid !== LEGACY_KID, "identifier compared");
   check("JWKS kid equals EXPECTED_KID", expectedKid && key && key.kid === expectedKid, "identifier compared");
   return results;

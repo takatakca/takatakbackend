@@ -202,3 +202,10 @@ Choose the highest-priority task that can be completed safely with current acces
 Local Node 22: 95/95 tests passed. Complete exact-SHA remote CI/merge receipt first. Production activation stays blocked; no app/source merge is proof that consumers migrated. Signed BEFORE/DURING/AFTER notes belong in GitHub and the authorized Drive ledger.
 
 Signature: Codex — ChatGPT Work.
+## 2026-12-14 01:14 EST — session inventory pagination
+| Priority | Task | Exact closure evidence | State |
+| P1 | Make every active session visible beyond the first 50 | Exact-head CI green; UI consumes `hasMore` / `nextCursor`; page-boundary tests cover >50 records and timestamp ties | Draft branch `fix/session-inventory-pagination-20261214`; CI/review pending |
+| P0 | Verify actual production deployment | Authorized Coolify service/runtime SHA/rollback receipt and public health/version/JWKS responses tied to approved SHA/KID | BLOCKED; no authenticated read-only runtime receipt |
+| P0 | Production PostgreSQL and historical-account reconciliation | Verified PG16 backup + isolated restore, SELECT-only audits and original archive/account/session reconciliation | BLOCKED; no production DB access or archive |
+| P0 | Controlled authentication acceptance | Separately authorized non-customer Google/email-code session journey on verified SHA | BLOCKED; no OTP/email permitted in this task |
+| TK-BE-026 | P1 | code/tests on open draft PR #39; exact-head CI SUCCESS at `924244cb201e613837f782f67b477111ee86c311` (140/140 unit; PostgreSQL 16 integration 1/1); not merged or LIVE; release blocked by issue #7 | Add self-service active-session inventory and revocation parity | Authenticated owner can list up to 50 active sessions, revoke one other session, or revoke all other sessions; current session preserved; cross-owner access rejected; recent-authentication gate (10 minutes, refresh does not extend) on revocation; no IP/refresh hash exposed; exact-head CI green; downstream API consumer integration and production deployed-SHA/health proof still required |

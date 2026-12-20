@@ -15,7 +15,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 - Legacy phone inputs now normalize to E.164; ten-digit Canadian/US numbers default to `+1`. Existing wrongly prefixed records need audited migration.
 - `GET /user/upmindClientId`: retains JWT/session/user checks; the same opt-in retires new Upmind session exchange with HTTP 410.
 - `GET /user/dashboard`: legacy authenticated user dashboard. Billing collections are loaded through complete paginated Upmind lists; summary counts are `null` when an account is unlinked or Upmind data is incomplete/unavailable, never a fabricated zero. Inspect `sections.orders`, `sections.invoices` and `sections.tickets` individually when `integrationStatus` is `partial`.
-- `GET /user/sessions`: authenticated user's up to 50 active sessions, including current-device marker; never returns IP addresses or refresh-token hashes.
+- `GET /user/sessions`: authenticated user's active sessions, paginated with a default/max page size of 50 (`?limit=1..50&cursor=<opaque>`). Response retains `sessions` and adds `hasMore` / `nextCursor`; omit query parameters for the original first-page behavior. Rows include the current-device marker and never expose IP addresses or refresh-token hashes.
 - `DELETE /user/sessions/:sessionId`: revoke one other active session owned by the authenticated user; use `/auth/logout` for the current session.
 - `POST /user/sessions/revoke-others`: atomically revoke every other active session while preserving the current one.
 - Both revocation routes require a session created within the previous 10 minutes; refresh does not extend this step-up window. Reauthenticate with the existing OTP flow when the API returns `REAUTHENTICATION_REQUIRED`.

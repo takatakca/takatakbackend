@@ -19,9 +19,28 @@ function archive(t, users, sessions = []) {
 const user = (n, extra = {}) => ({ _id: { $oid: String(n).padStart(24, "0") }, email: `user${n}@example.test`,
   phone: `+1514555${String(n).padStart(4, "0")}`, isVerified: true, ...extra });
 
+const session = (extra = {}) => ({
+  _id: "00000000-0000-4000-8000-00000000000a",
+  userId: { $oid: "0".repeat(23) + "1" },
+  refreshHash: "fixture-only-hash",
+  createdAt: "2026-01-01T10:00:00Z",
+  lastActivity: "2026-01-01T10:00:00Z",
+  expiresAt: { $date: "2026-01-02T10:00:00Z" },
+  ...extra,
+});
+
+test("the archive digest is available only to the importer, not ordinary reports", async t => {
+  const [u, s] = archive(t, [user(1)], [session()]);
+  const ordinary = await checkArchive(u, s);
+  const internal = await checkArchive(u, s, { includeDigest: true });
+  assert.equal(Object.hasOwn(ordinary, "archiveDigest"), false);
+  assert.match(internal.archiveDigest, /^[a-f0-9]{64}$/);
+  assert.equal(internal.archiveDigest, (await checkArchive(u, s, { includeDigest: true })).archiveDigest);
+});
+
 test("a clean archive passes and reports counts only", async t => {
   const [u, s] = archive(t, [user(1), user(2, { encryptedPassword: "x" })],
-    [{ _id: "s1", userId: { $oid: "0".repeat(23) + "1" } }]);
+    [session()]);
   const report = await checkArchive(u, s);
   assert.equal(report.importWouldSucceed, true);
   assert.deepEqual([report.users, report.verifiedUsers, report.sessions, report.usersWithReversiblePassword], [2, 2, 1, 1]);
@@ -36,7 +55,7 @@ test("problems are grouped by kind with line numbers and never expose values", a
     user(4, { email: "USER1@example.test" }),       // duplicate email (case)
     user(5, { phone: "(514) 555-0001" }),           // same number as user 1
     "{not json",
-  ], [{ _id: "s9", userId: "missing-owner" }]);
+  ], [session({ userId: "missing-owner" })]);
   const report = await checkArchive(u, s);
   assert.equal(report.importWouldSucceed, false);
   assert.deepEqual(report.issues.phone_national_0_prefixed, { count: 1, lines: [2] });
@@ -75,4 +94,66 @@ test("the 0 -> +234 rule is only simulated, never applied, and never lists value
     { zeroPrefixedNumbers: 4, wouldBecomeValid234: 0, stillInvalidAfterRule: 1, wouldCollide: 3, applied: false });
   assert.equal(report.importWouldSucceed, false);
   assert.ok(!JSON.stringify(report).includes("2348035551212"));
+});
+
+test("archive refuses missing, malformed and case-insensitively duplicate session UUIDs", async t => {
+  const [u, s] = archive(t, [user(1)], [
+    session(), session({ _id: undefined }), session({ _id: "not-a-uuid" }),
+    session({ _id: session()._id.toUpperCase() }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, false);
+  assert.deepEqual(report.issues.session_missing_id, { count: 1, lines: [2] });
+  assert.deepEqual(report.issues.session_invalid_id, { count: 1, lines: [3] });
+  assert.deepEqual(report.issues.session_duplicate_id, { count: 1, lines: [4] });
+  assert.ok(!JSON.stringify(report).includes(session()._id));
+});
+
+test("archive requires a string owner and nonempty refresh hash, without reporting values", async t => {
+  const [u, s] = archive(t, [user(1, { _id: "123" })], [
+    session({ userId: 123, refreshHash: undefined }),
+    session({ _id: "00000000-0000-4000-8000-00000000000b", userId: "123", refreshHash: "   " }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, false);
+  assert.deepEqual(report.issues.session_without_owner, { count: 1, lines: [1] });
+  assert.deepEqual(report.issues.session_invalid_refresh_hash, { count: 2, lines: [1, 2] });
+  assert.ok(!JSON.stringify(report).includes("fixture-only-hash"));
+});
+
+test("archive rejects missing expiry and invalid or ambiguous session dates", async t => {
+  const [u, s] = archive(t, [user(1)], [
+    session({ expiresAt: undefined }),
+    session({ _id: "00000000-0000-4000-8000-00000000000b", expiresAt: "2026-02-30T10:00:00Z" }),
+    session({ _id: "00000000-0000-4000-8000-00000000000c", createdAt: null, lastActivity: "2026-01-01T10:00:00" }),
+    session({ _id: "00000000-0000-4000-8000-00000000000d", expiresAt: 1790000000000 }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, false);
+  assert.deepEqual(report.issues.session_invalid_expires_at, { count: 3, lines: [1, 2, 4] });
+  assert.deepEqual(report.issues.session_invalid_created_at, { count: 1, lines: [3] });
+  assert.deepEqual(report.issues.session_invalid_last_activity, { count: 1, lines: [3] });
+  assert.ok(!JSON.stringify(report).includes("2026-02-30"));
+});
+
+test("archive accepts explicit offset, Extended JSON date and optional schema-default timestamps", async t => {
+  const [u, s] = archive(t, [user(1)], [
+    session({ createdAt: undefined, lastActivity: undefined, expiresAt: "2024-02-29T10:00:00.123456-05:00" }),
+    session({ _id: "00000000-0000-4000-8000-00000000000b", expiresAt: { $date: { $numberLong: "1767261600000" } } }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, true);
+  assert.deepEqual(report.issues, {});
+});
+
+test("session date wrappers cannot silently normalize invalid calendar dates or guess a timezone", async t => {
+  const [u, s] = archive(t, [user(1)], [
+    session({ expiresAt: { $date: "2026-02-30T10:00:00Z" } }),
+    session({ _id: "00000000-0000-4000-8000-00000000000b", expiresAt: { $date: "2026-01-02T10:00:00" } }),
+    session({ _id: "00000000-0000-4000-8000-00000000000c", createdAt: { $date: 1767261600000.5 } }),
+  ]);
+  const report = await checkArchive(u, s);
+  assert.equal(report.importWouldSucceed, false);
+  assert.deepEqual(report.issues.unparseable_session_line, { count: 3, lines: [1, 2, 3] });
+  assert.ok(!JSON.stringify(report).includes("2026-02-30"));
 });

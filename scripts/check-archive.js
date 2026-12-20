@@ -3,11 +3,41 @@
 // It opens only the two local NDJSON files: no database, no provider, no network.
 // The report holds counts and line numbers only: never emails, phones or names.
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const { createInterface } = require("node:readline");
 const { normalizePhone } = require("../utils/phoneUtils");
 const { revive } = require("./import-archive");
 
 const MAX_LINES_LISTED = 20;
+const SESSION_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The reviver converts Extended JSON dates to ISO strings. Require an explicit
+// timezone and a real calendar date instead of silently guessing local time.
+function validTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const [, year, month, day, zone] = match;
+  const y = Number(year), m = Number(month), d = Number(day);
+  if (!y || m < 1 || m > 12 || /^[+-]14:(?!00)/.test(zone)) return false;
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return d >= 1 && d <= days[m - 1];
+}
+
+// Validate the raw Extended JSON date before the shared reviver can normalize
+// an impossible calendar date or interpret a timezone-less date locally.
+function sessionRevive(key, value) {
+  if (["expiresAt", "createdAt", "lastActivity"].includes(key) && value &&
+      typeof value === "object" && Object.keys(value).length === 1 && Object.hasOwn(value, "$date")) {
+    const raw = value.$date;
+    const integerEpoch = typeof raw === "number" || (typeof raw === "string" && /^-?\d+$/.test(raw));
+    if (integerEpoch ? !Number.isSafeInteger(Number(raw)) : !validTimestamp(raw)) {
+      throw new Error("Invalid session archive date");
+    }
+  }
+  return revive(key, value);
+}
 
 function classifyPhone(raw) {
   if (typeof raw !== "string" && typeof raw !== "number") return { reason: "missing" };
@@ -20,7 +50,7 @@ function classifyPhone(raw) {
   }
 }
 
-async function* ndjson(filename) {
+async function* ndjson(filename, reviver = revive) {
   const input = fs.createReadStream(filename);
   const lines = createInterface({ input, crlfDelay: Infinity });
   try {
@@ -28,14 +58,15 @@ async function* ndjson(filename) {
     for await (const line of lines) {
       number++;
       if (!line.trim()) continue;
-      try { yield { number, row: JSON.parse(line, revive) }; }
-      catch { yield { number, row: null }; }
+      try { yield { number, line, row: JSON.parse(line, reviver) }; }
+      catch { yield { number, line, row: null }; }
     }
   } finally { lines.close(); input.destroy(); }
 }
 
-async function checkArchive(usersFile, sessionsFile) {
+async function checkArchive(usersFile, sessionsFile, options = {}) {
   if (!usersFile || !sessionsFile) throw new Error("Supply users.ndjson and sessions.ndjson");
+  const digest = createHash("sha256");
   const issues = {};
   const note = (kind, line) => {
     const entry = issues[kind] || (issues[kind] = { count: 0, lines: [] });
@@ -45,7 +76,9 @@ async function checkArchive(usersFile, sessionsFile) {
   const ids = new Set(), emails = new Map(), phones = new Map(), zeroPrefixed = [];
   let users = 0, verified = 0, withReversiblePassword = 0;
 
-  for await (const { number, row } of ndjson(usersFile)) {
+  digest.update("users\n");
+  for await (const { number, line, row } of ndjson(usersFile)) {
+    digest.update(line + "\n");
     users++;
     if (!row || typeof row !== "object") { note("unparseable_user_line", number); continue; }
     if (typeof row._id !== "string" || !row._id) note("missing_id", number);
@@ -67,10 +100,26 @@ async function checkArchive(usersFile, sessionsFile) {
   }
 
   let sessions = 0;
-  for await (const { number, row } of ndjson(sessionsFile)) {
+  const sessionIds = new Set();
+  digest.update("sessions\n");
+  for await (const { number, line, row } of ndjson(sessionsFile, sessionRevive)) {
+    digest.update(line + "\n");
     sessions++;
     if (!row || typeof row !== "object") { note("unparseable_session_line", number); continue; }
-    if (!ids.has(String(row.userId))) note("session_without_owner", number);
+    if (row._id == null || row._id === "") note("session_missing_id", number);
+    else if (typeof row._id !== "string" || !SESSION_UUID.test(row._id)) note("session_invalid_id", number);
+    else {
+      // PostgreSQL UUID equality is case-insensitive. Never remap an archive ID.
+      const id = row._id.toLowerCase();
+      if (sessionIds.has(id)) note("session_duplicate_id", number);
+      else sessionIds.add(id);
+    }
+    if (typeof row.userId !== "string" || !ids.has(row.userId)) note("session_without_owner", number);
+    if (typeof row.refreshHash !== "string" || !row.refreshHash.trim()) note("session_invalid_refresh_hash", number);
+    if (!validTimestamp(row.expiresAt)) note("session_invalid_expires_at", number);
+    // The target schema supplies defaults only when these fields are absent.
+    if (Object.hasOwn(row, "createdAt") && !validTimestamp(row.createdAt)) note("session_invalid_created_at", number);
+    if (Object.hasOwn(row, "lastActivity") && !validTimestamp(row.lastActivity)) note("session_invalid_last_activity", number);
   }
 
   // Information only, never used by the import: what the proposed 0 -> +234 rule WOULD do.
@@ -96,15 +145,19 @@ async function checkArchive(usersFile, sessionsFile) {
   };
 
   const blocking = Object.keys(issues).length > 0;
-  return {
+  const report = {
     users, verifiedUsers: verified, sessions,
     usersWithReversiblePassword: withReversiblePassword,
     nigerianRuleSimulation,
     issues, importWouldSucceed: users > 0 && !blocking,
     nextAction: blocking
       ? "Do not import. Owner decides each issue category (see docs/FINALIZATION.md, TK-BE-007), then correct the archive copy and re-run."
-      : "No blocking archive issue found. Reconcile counts with the original source before importing.",
+      : "No blocking issue found by this preflight. Reconcile original counts and rehearse an isolated restore before any authorized import.",
   };
+  // Internal only: the importer compares this digest with the bytes it stages.
+  // Never include a digest of customer data in the ordinary CLI report.
+  if (options.includeDigest === true) report.archiveDigest = digest.digest("hex");
+  return report;
 }
 
 if (require.main === module) checkArchive(...process.argv.slice(2)).then(report => {
