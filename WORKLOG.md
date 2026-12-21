@@ -1,3 +1,6 @@
+- 2026-12-20 | Claude (Taktak) | taktak/semver-audit-fix-20261220 | done, no PR | audit: semver ReDoS fixed (lockfile only), 165/165 tests | Matt's YES for PR; jwk-to-pem 3 bump with key-rotation coordination
+---
+
 - 2026-12-15 20:28 EST | GPT-6 | main | CI traceability follow-up: five 20:26 append-only Markdown updates produced final docs HEAD 414af343831bea1342c6412e4c7955789344d4c1; runs #480–#483 visible in Actions were cancelled on intermediate documentation heads, and no exact run for 414af343 was listed at the last read. This entry is documentation-only and exists to trigger a fresh test-only workflow for the current main; it is not a production deploy. Await exact-head Actions receipt before asserting CI. GPT-6 attribution only, not Matt-signed.
 ---
 

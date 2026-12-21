@@ -1,3 +1,11 @@
+## 2026-12-20 Passe Taktak (Claude, local seulement)
+
+- Base main `5617341`. `npm test` 165/165 avant et apres. `npm audit --omit=dev`: 3 findings (2 low, 1 moderate).
+- Correctif: `npm audit fix` sans `--force` (package-lock.json seulement): semver ReDoS (moderate) corrige. Restent 2 low: elliptic via jwk-to-pem, correctif = jwk-to-pem 3.0.0 (changement majeur, authentification/JWKS): non applique, a faire avec la coordination de rotation des cles (voir AGENTS.md).
+- Non prouve: CI GitHub (budget Actions), test PostgreSQL `test:postgres`, deploiement (aucune preuve; le dernier etat note ci-dessous reste NO-GO). Aucune PR, aucun merge, aucun deploiement.
+
+---
+
 ## 2026-12-15 20:26 EST — recheck LIVE / CI #479 SUCCESS / NO-GO
 
 Fresh read-only checkpoint; the latest operator receipt is [Issue #7 comment 7750023317](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7750023317), posted 16:13:57 EST:
