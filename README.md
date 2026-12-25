@@ -9,6 +9,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 ## Current API
 
 - `POST /auth/register`, `/auth/login`, `/auth/verify-otp`, `/auth/resend-code`: legacy endpoints retained by default. PR #1 retirement is reconciled behind exact startup opt-in `TAKATAK_LEGACY_AUTH_RETIRED=true`, returning HTTP 410 with `Cache-Control: no-store`. Do not activate before verified consumer migration; continued availability is not approval for new consumers.
+- `POST /auth/verify-otp`: only the email-code path links or creates the billing (Upmind) account. The phone-code path signs in and keeps an existing link, but never creates one. A rejected or expired phone code returns 400; too many checks returns 429.
 - `POST /auth/refresh`: rotates a valid refresh token independently of an expired access token. Accepts HttpOnly `sid` and `refresh_token` cookies or the same JSON fields for API clients. Persist the rotated cookies. The returned `accessToken` includes current profile claims and a unique JWT ID.
 - `POST /auth/logout`: requires Bearer JWT; deletes only the verified token's session.
 - `GET /auth/well-known/jwks.json`: exposes a public verification key (not a private signing key).
@@ -21,7 +22,7 @@ Agents and maintainers should read [AGENTS.md](AGENTS.md) and [WORKLOG.md](WORKL
 - Both revocation routes require a session created within the previous 10 minutes; refresh does not extend this step-up window. Reauthenticate with the existing OTP flow when the API returns `REAUTHENTICATION_REQUIRED`.
 - `GET /health/live`: process liveness (200 without database check).
 - `GET /health/ready`: readiness (200 with the PostgreSQL schema available; otherwise 503).
-- `GET /health/version`: exposes the runtime revision (`revision` is a GitHub SHA or `null` if unavailable); compare with actual hosting deployment history, not CI alone.
+- `GET /health/version`: exposes the revision built into the image (`revision` is a GitHub SHA or `null`; see [build provenance](docs/BUILD-PROVENANCE.md)); compare with actual hosting deployment history, not CI alone.
 - Legacy email OTP verification enforces at most five attempts per code and atomically consumes a successful code. These legacy routes still await the central TAKATAK Auth cutover.
 
 ## Local setup
