@@ -7,15 +7,12 @@ const sendOtpToEmail = require("../utils/sendOtpToEmail");
 const generateOtp = require("../utils/generateOtp");
 const { reserveEmailOtpAttempt, consumeEmailOtp } = require("../utils/emailOtpAttempts");
 const { reserveLegacyOtpRequest, EMAIL_OTP_LIFETIME_MS } = require("../utils/legacyOtpIssuance");
-const { encrypt, decrypt } = require("../utils/crypto");
+const { encrypt } = require("../utils/crypto");
 const bcrypt = require("bcrypt");
 const { createSessionAndSetCookies } = require("./authSession")
-const { createClient, ensureUpmindClient } = require("../services/upmindService");
+const { ensureUpmindClient } = require("../services/upmindService");
 const jwt = require('jsonwebtoken');
 const { loadPublicKey } = require("../utils/signingKeys");
-const jwkToPem = require("jwk-to-pem");
-const { log } = require('console');
-// const { importSPKI, exportJWK } = require("jose");
 
 
 
@@ -160,11 +157,22 @@ const verifyOtp = async (req, res) => {
             if (!user) return res.status(401).json({ error: "Phone number not found" });  
            
             // Twilio Verify: check the code
-            const check = await checkOtpFromPhone(user.phone, otp );
-                  // at this point, OTP is verified by Twilio    
-                  if (!check.valid) {
-                    return res.status(400).json({ message: 'Invalid or expired code' });
+            let check;
+            try {
+                check = await checkOtpFromPhone(user.phone, otp);
+            } catch (error) {
+                // Verify drops an approved, expired or exhausted verification and
+                // answers 404 to later checks; 429 is its check limit.
+                if (error?.status === 404) return res.status(400).json({ message: 'Invalid or expired code' });
+                if (error?.status === 429) {
+                    return res.status(429).json({ message: 'Too many attempts. Request a new code.' });
                 }
+                throw error;
+            }
+            // at this point, OTP is verified by Twilio
+            if (!check.valid) {
+                return res.status(400).json({ message: 'Invalid or expired code' });
+            }
 
             const now = new Date();
             const action = user.isVerified ? "login" : "register";
@@ -174,8 +182,10 @@ const verifyOtp = async (req, res) => {
                   $unset: { userotp: 1, regTokenExpires: 1 }, $push: { activity: { action, at: now } } }
             ).select("+encryptedPassword +upmindClientId");
             if (!user) return res.status(401).json({ error: "Phone account unavailable" });
-            // Ensure Upmind client exists
-            user = await ensureUpmindClient(user)
+            // An SMS proves the phone only, while Upmind records are matched and
+            // created by email: linking happens at email-OTP sign-in. For an
+            // already linked account this only drops the temporary password.
+            if (user.upmindClientId) user = await ensureUpmindClient(user);
 
 
         // Create session + tokens
