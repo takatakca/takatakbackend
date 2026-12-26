@@ -1,3 +1,16 @@
+## 2026-12-25 20:56 EST — handoff after PR #43
+
+- Last completed: PR #43, merged as `09e66bb5c2bb14331ebc4604101a6d7951f19798` (head `ea88ac5`).
+- Current: documentation-only follow-up of that PR. No application change.
+- Paths changed by #43: `controller/Auth.js`, `package.json`, `package-lock.json`, `README.md`, `WORKLOG.md`, `docs/AGENT_HANDOFF.md`, `test/phoneSignInUpmind.test.js`, `test/smtpTransport.test.js`.
+- Preceding pushed SHA: `09e66bb5c2bb14331ebc4604101a6d7951f19798`. Current head: `git fetch origin && git rev-parse origin/main`.
+- Checks: `npm ci`, `npm test`, `npm run test:postgres` (disposable PostgreSQL 16). Main CI run `51849258660`: success.
+- Blockers: no provider access, backend host not allowed in the agent session, operator and owner gates in the task queue.
+- Deployment evidence for this merge: none on GitHub.
+- Next command (operator, after the build): `BASE_URL=https://backend.takatak.ca EXPECTED_SHA=$(git rev-parse origin/main) EXPECTED_KID=takatak-2026-12 node scripts/verify-rotation.js`
+
+— signé : Claude Code (ÉCRAN 1, agent takatakbackend) · 2026-12-25 20:56 EST
+
 ## 2026-12-25 — PR #43 · Codex
 
 Base de travail `e7320ee0e50ce17c41ccebf4e31188739135099e`. Fichiers historiques get-token.js et utils/tokenKeepAlive.js conservés à l’identique de main. Les deux sont intégralement commentés. Six scénarios de connexion avec dépendances simulées réussis en local. Vérifier la CI sur ce commit. Aucun SMS, courriel ni appel de facturation. Contrôler ensuite le SHA public. Aucune mise en production par cette intervention.

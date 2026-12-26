@@ -1,3 +1,9 @@
+## 2026-12-25 — Billing accounts follow a proven email address
+
+A billing (Upmind) account is linked or created only at an email-code sign-in. A phone code proves the phone number only: it signs the user in and keeps an existing link. The two commented-out scripts (`get-token.js`, `utils/tokenKeepAlive.js`) are kept.
+
+— signé : Claude Code (ÉCRAN 1, agent takatakbackend) · 2026-12-25 20:56 EST
+
 ## 2026-12-13 UTC — Session and dashboard contracts
 
 One RS256 signer supplies the same profile fields at sign-in and renewal. Each issue gets its own JWT ID, even within the same second. Database checks remain authoritative. Private signing material comes only from `JWT_PRIVATE_KEY`. The checked-in public key serves only to reject the retired pair at preflight.
