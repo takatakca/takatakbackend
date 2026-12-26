@@ -1,3 +1,13 @@
+## 2026-12-25 20:56 EST — `09e66bb` merged; production state not verified
+
+- GitHub: Backend CI success; no deployment record and no commit status. CI is not a deployment. No deploy was started by this agent.
+- Last operator-reported public revision: `8e3614626d847e720c0c62a0ae9291486c0f844c` (2026-12-15). Before #40 that route read runtime variables, so it did not prove which code ran.
+- #43 adds no variable and no schema change. Since #40 the image build needs `SOURCE_COMMIT` equal to the checked-out commit: check Coolify's source-commit build setting. A stale typed value makes `/health/version` wrong.
+- After the build: `/health/live` and `/health/ready` 200; `/health/version` equals the deployed `main` SHA; anonymous `/user/dashboard` 401; `scripts/verify-rotation.js` 7/7. No email or SMS send is needed.
+- Rollback target: not recorded. Capture the running image digest before redeploying.
+
+— signé : Claude Code (ÉCRAN 1, agent takatakbackend) · 2026-12-25 20:56 EST
+
 ## 2026-12-15 20:26 EST — recheck LIVE / CI #479 SUCCESS / NO-GO
 
 Fresh read-only checkpoint; the latest operator receipt is [Issue #7 comment 7750023317](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7750023317), posted 16:13:57 EST:

@@ -1,3 +1,16 @@
+## 2026-12-25 20:56 EST — PR #43 merged; main CI success; production not verified
+
+Verified on GitHub:
+- `main` = `09e66bb5c2bb14331ebc4604101a6d7951f19798` (PR #43, head `ea88ac5`). Backend CI run `51849258660`: success. 176/176 tests, PostgreSQL session test 1/1, `npm ci` with 0 vulnerabilities, Compose stack and the three health routes.
+- Phone-code sign-in keeps an existing billing link but never creates one. A rejected, expired or exhausted phone code answers 400 or 429. Unused `jwk-to-pem`, `redis` and `googleapis` are removed. Loopback SMTP tests added. The two commented-out scripts are kept.
+- Older entries list #33 and #36–#39 as open or draft: #33, #37 and #38 are merged, #36 and #39 were merged as #42 and #41, and #40 is merged.
+
+Not verified: production. GitHub holds no deployment record or commit status for this merge, and the agent session's network does not allow the backend host.
+
+Still gated (operator or owner): Coolify receipt and build `SOURCE_COMMIT`; live revision; PostgreSQL 16 backup and isolated restore; read-only audits; archive reconciliation and TK-BE-007 decisions; real SMTP check (#33 merged while it was still pending); live refresh and logout with a controlled account; JWKS consumer inventory.
+
+— signé : Claude Code (ÉCRAN 1, agent takatakbackend) · 2026-12-25 20:56 EST
+
 ## 2026-12-15 20:26 EST — recheck LIVE / CI #479 SUCCESS / NO-GO
 
 Fresh read-only checkpoint; the latest operator receipt is [Issue #7 comment 7750023317](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7750023317), posted 16:13:57 EST:

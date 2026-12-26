@@ -1,3 +1,16 @@
+## 2026-12-25 20:56 EST — queue after PR #43
+
+No code task is left that can proceed without an operator or owner input.
+
+| Priority | Who | Task | Done when |
+|---|---|---|---|
+| P0 | operator | Confirm the deployment of `main` | Coolify receipt for the build; `/health/version` equals the deployed SHA; `scripts/verify-rotation.js` 7/7 |
+| P0 | operator | SMTP handshake on the runtime (TK-BE-008) | `node scripts/smtp-check.js` passes; it sends nothing |
+| P0 | operator | PostgreSQL 16 backup, isolated restore, read-only audits | receipts recorded in issue #7 |
+| P1 | owner | TK-BE-007 decisions and TK-BE-010 identity integration | written decision |
+
+— signé : Claude Code (ÉCRAN 1, agent takatakbackend) · 2026-12-25 20:56 EST
+
 ## 2026-12-15 20:26 EST — recheck LIVE / CI #479 SUCCESS / NO-GO
 
 Fresh read-only checkpoint; the latest operator receipt is [Issue #7 comment 7750023317](https://github.com/takatakca/takatakbackend/issues/7#issuecomment-7750023317), posted 16:13:57 EST:
